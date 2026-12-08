@@ -33,7 +33,7 @@ class SettingsActivity : Activity() {
     private lateinit var rgbSpeedBar: SeekBar
 
     private fun refreshRgb() {
-        if (rgbChips.isEmpty()) return
+        if (rgbChips.isEmpty() || !::rgbSpeedBar.isInitialized) return
         val t = KeyboardTheme.current(this)
         val mode = Prefs.rgbMode
         for ((id, chip) in rgbChips) {
@@ -53,6 +53,9 @@ class SettingsActivity : Activity() {
     }
     private lateinit var outer: LinearLayout
     private lateinit var list: LinearLayout
+    /** Where section() and toggle() add rows: the main list, or the collapsed "More settings". */
+    private lateinit var target: LinearLayout
+    private lateinit var more: LinearLayout
     private val modeCards = mutableMapOf<String, LinearLayout>()
     private val themeCards = mutableMapOf<String, View>()
     private val osCards = mutableMapOf<String, View>()
@@ -69,6 +72,8 @@ class SettingsActivity : Activity() {
             setPadding(px(20), px(20), px(20), px(28))
         }
         scroll.addView(list)
+        target = list
+        more = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         outer.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
         preview = QwertyKeyboardView(this).apply { previewOnly = true }
@@ -100,13 +105,13 @@ class SettingsActivity : Activity() {
         section("TYPING MODE")
         val modes = LinearLayout(this)
         modes.addView(modeCard(Prefs.MODE_QWERTY, "▦", "Full‑screen QWERTY",
-            "Built‑in keyboard with glide typing, suggestions and themes"), weighted())
+            "Built‑in, with glide typing"), weighted())
         modes.addView(View(this), LinearLayout.LayoutParams(px(10), 1))
         modes.addView(modeCard(Prefs.MODE_LAPTOP, "▭", "Laptop",
-            "Landscape, full MacBook / PC layout. Close with volume up + down"), weighted())
+            "Full layout, sideways"), weighted())
         modes.addView(View(this), LinearLayout.LayoutParams(px(10), 1))
         modes.addView(modeCard(Prefs.MODE_PHONE, "▯", "Phone keyboard",
-            "Gboard, Samsung or any keyboard app"), weighted())
+            "Your usual keyboard app"), weighted())
         list.addView(modes, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         refreshModes()
 
@@ -127,12 +132,6 @@ class SettingsActivity : Activity() {
             oses.addView(b, weighted())
         }
         list.addView(oses, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        list.addView(TextView(this).apply {
-            text = "Sets the modifier keys and shortcuts (⌘ vs Ctrl). Detected automatically over Wi‑Fi."
-            setTextColor(getColor(R.color.muted))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            setPadding(0, px(6), 0, 0)
-        })
         refreshOs()
 
         // Theme
@@ -178,27 +177,6 @@ class SettingsActivity : Activity() {
             rgbColorRow.addView(dot, LinearLayout.LayoutParams(px(34), px(34)).apply { marginEnd = px(10) })
         }
         list.addView(rgbColorRow)
-        rgbSpeedLabel = TextView(this).apply {
-            text = "Effect speed"
-            setTextColor(getColor(R.color.muted))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setPadding(0, px(8), 0, 0)
-        }
-        list.addView(rgbSpeedLabel)
-        rgbSpeedBar = SeekBar(this).apply {
-            max = 4
-            progress = Prefs.rgbSpeed - 1
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar, p: Int, fromUser: Boolean) {
-                    Prefs.rgbSpeed = p + 1; refreshPreview()
-                }
-                override fun onStartTrackingTouch(sb: SeekBar) {}
-                override fun onStopTrackingTouch(sb: SeekBar) {}
-            })
-        }
-        list.addView(rgbSpeedBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(44)))
-        toggle("Light up key labels", "Letters glow in the light colour too", { Prefs.rgbLabels }) { Prefs.rgbLabels = it }
-        refreshRgb()
 
         // Size
         section("KEYBOARD SIZE")
@@ -223,18 +201,78 @@ class SettingsActivity : Activity() {
             })
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(44)))
 
-        section("GLIDE TYPING")
+        // Typing: just the things people change
+        section("TYPING")
         toggle("Glide typing", "Slide across letters to type a word", { Prefs.glideTyping }) { Prefs.glideTyping = it }
-        toggle("Show glide trail", "Draw the path your finger takes", { Prefs.glideTrail }) { Prefs.glideTrail = it }
+        toggle("Suggestions & autocorrect", null, { Prefs.suggestions && Prefs.autocorrect }) {
+            Prefs.suggestions = it; Prefs.autocorrect = it
+        }
+        toggle("Vibrate on keypress", null, { Prefs.vibrate }) { Prefs.vibrate = it }
+        toggle("Keep screen on", null, { Prefs.keepScreenOn }) { Prefs.keepScreenOn = it; ScreenOn.apply(this) }
 
-        section("TEXT CORRECTION")
-        toggle("Suggestion strip", "Show word suggestions above the keys", { Prefs.suggestions }) { Prefs.suggestions = it }
-        toggle("Autocorrect", "Fix typos when you press space. Backspace right after undoes it", { Prefs.autocorrect }) { Prefs.autocorrect = it }
-        toggle("Auto‑capitalisation", "Capitalise the first word of each sentence", { Prefs.autoCapitalize }) { Prefs.autoCapitalize = it }
-        toggle("Double‑space period", "Two spaces type “. ”", { Prefs.doubleSpacePeriod }) { Prefs.doubleSpacePeriod = it }
-        toggle("Phone keyboard: predictions & autocorrect",
-            "In phone‑keyboard mode, let Gboard/Samsung suggest and correct words", { Prefs.phoneImeSuggestions }) { Prefs.phoneImeSuggestions = it }
         list.addView(Button(this).apply {
+            text = "Try the keyboard"
+            isAllCaps = false
+            setTextColor(0xFFFFFFFF.toInt())
+            tag = "accent"
+            backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.accent))
+            setOnClickListener {
+                startActivity(Intent(context, KeyboardActivity::class.java).putExtra(KeyboardActivity.EXTRA_DEMO, true))
+            }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(52)).apply { topMargin = px(24) })
+
+        // Everything else, folded away
+        val moreToggle = TextView(this).apply {
+            text = "More settings  ▾"
+            setTextColor(getColor(R.color.accent))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setPadding(0, px(22), 0, px(6))
+            setOnClickListener {
+                val show = more.visibility != View.VISIBLE
+                more.visibility = if (show) View.VISIBLE else View.GONE
+                text = if (show) "Fewer settings  ▴" else "More settings  ▾"
+            }
+        }
+        list.addView(moreToggle)
+        list.addView(more)
+        target = more
+
+        section("LIGHTING")
+        rgbSpeedLabel = TextView(this).apply {
+            text = "Effect speed"
+            setTextColor(getColor(R.color.muted))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setPadding(0, px(8), 0, 0)
+        }
+        target.addView(rgbSpeedLabel)
+        rgbSpeedBar = SeekBar(this).apply {
+            max = 4
+            progress = Prefs.rgbSpeed - 1
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar, p: Int, fromUser: Boolean) {
+                    Prefs.rgbSpeed = p + 1; refreshPreview()
+                }
+                override fun onStartTrackingTouch(sb: SeekBar) {}
+                override fun onStopTrackingTouch(sb: SeekBar) {}
+            })
+        }
+        target.addView(rgbSpeedBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(44)))
+        toggle("Light up key labels", null, { Prefs.rgbLabels }) { Prefs.rgbLabels = it }
+
+        section("TYPING")
+        toggle("Show glide trail", null, { Prefs.glideTrail }) { Prefs.glideTrail = it }
+        toggle("Auto‑capitalisation", null, { Prefs.autoCapitalize }) { Prefs.autoCapitalize = it }
+        toggle("Double‑space types “. ”", null, { Prefs.doubleSpacePeriod }) { Prefs.doubleSpacePeriod = it }
+        toggle("Phone keyboard: predictions", "Let Gboard/Samsung suggest words in phone‑keyboard mode",
+            { Prefs.phoneImeSuggestions }) { Prefs.phoneImeSuggestions = it }
+
+        section("KEYBOARD")
+        toggle("Number row", null, { Prefs.numberRow }) { Prefs.numberRow = it }
+        toggle("Key preview popup", null, { Prefs.keyPopup }) { Prefs.keyPopup = it }
+        toggle("Sound on keypress", null, { Prefs.sound }) { Prefs.sound = it }
+        toggle("Shortcut rows", "⌘ ⌥ ⌃ ⇧, arrows, Copy/Paste and F‑keys above the keyboard", { Prefs.macRows }) { Prefs.macRows = it }
+        toggle("Full screen", "Hide the status and navigation bars", { Prefs.hideSystemBars }) { Prefs.hideSystemBars = it }
+        more.addView(Button(this).apply {
             text = "Forget learned words"
             isAllCaps = false
             setTextColor(getColor(R.color.text))
@@ -243,28 +281,9 @@ class SettingsActivity : Activity() {
                 Prefs.learnedWords = emptySet()
                 Toast.makeText(context, "Learned words cleared (takes effect after restarting the app)", Toast.LENGTH_SHORT).show()
             }
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(42)).apply { topMargin = px(8) })
-
-        section("LAYOUT & FEEDBACK")
-        toggle("Number row", "Always show 1–0 above the letters", { Prefs.numberRow }) { Prefs.numberRow = it }
-        toggle("Key preview popup", "Show a bigger letter above the key you press", { Prefs.keyPopup }) { Prefs.keyPopup = it }
-        toggle("Vibrate on keypress", null, { Prefs.vibrate }) { Prefs.vibrate = it }
-        toggle("Sound on keypress", null, { Prefs.sound }) { Prefs.sound = it }
-        toggle("Shortcut rows", "Modifier keys, arrows, esc, Copy/Paste and F‑keys", { Prefs.macRows }) { Prefs.macRows = it }
-        toggle("Full screen", "Hide the status and navigation bars while typing", { Prefs.hideSystemBars }) { Prefs.hideSystemBars = it }
-        toggle("Keep screen on", "The phone display never turns off while PhoneKeys is open", { Prefs.keepScreenOn }) {
-            Prefs.keepScreenOn = it; ScreenOn.apply(this)
-        }
-
-        list.addView(Button(this).apply {
-            text = "Try the keyboard (no connection needed)"
-            isAllCaps = false
-            setTextColor(0xFFFFFFFF.toInt())
-            backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.accent))
-            setOnClickListener {
-                startActivity(Intent(context, KeyboardActivity::class.java).putExtra(KeyboardActivity.EXTRA_DEMO, true))
-            }
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(52)).apply { topMargin = px(24) })
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(42)).apply { topMargin = px(12) })
+        target = list
+        refreshRgb()
 
         refreshPreview()
     }
@@ -277,7 +296,7 @@ class SettingsActivity : Activity() {
         (resources.displayMetrics.heightPixels * Prefs.keyboardHeightPct / 100 * 0.62f).toInt()
 
     private fun section(title: String) {
-        list.addView(TextView(this).apply {
+        target.addView(TextView(this).apply {
             text = title
             letterSpacing = 0.1f
             setTextColor(getColor(R.color.muted))
@@ -316,13 +335,14 @@ class SettingsActivity : Activity() {
             setTextColor(getColor(R.color.text))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             paint.isFakeBoldText = true
+            minLines = 2
             setPadding(0, px(6), 0, px(4))
         })
         c.addView(TextView(this).apply {
             text = desc
             setTextColor(getColor(R.color.muted))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            minLines = 3
+            minLines = 2
         })
         modeCards[mode] = c
         return c
@@ -384,7 +404,7 @@ class SettingsActivity : Activity() {
         }
         row.addView(sw)
         row.setOnClickListener { sw.toggle() }
-        list.addView(row)
+        target.addView(row)
     }
 
     private fun refreshPreview() {

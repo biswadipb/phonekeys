@@ -54,6 +54,14 @@ class MainActivity : Activity() {
         selectedName = prefs.getString("name", "") ?: ""
 
         connectButton.setOnClickListener { connect() }
+        val manualBox = findViewById<View>(R.id.manual_box)
+        val manual = findViewById<TextView>(R.id.manual)
+        manual.setOnClickListener {
+            val show = manualBox.visibility != View.VISIBLE
+            manualBox.visibility = if (show) View.VISIBLE else View.GONE
+            manual.text = if (show) "Hide address" else "Enter address instead"
+            if (show) hostField.requestFocus()
+        }
         findViewById<Button>(R.id.open_settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -84,7 +92,11 @@ class MainActivity : Activity() {
         val host = hostField.text.toString().trim()
         val port = portField.text.toString().toIntOrNull() ?: 5050
         val pin = pinField.text.toString().trim()
-        if (host.isEmpty()) { statusText.text = "Pick a computer above or type its IP address"; return }
+        if (host.isEmpty()) {
+            statusText.text = "Pick your computer above, or enter its address"
+            findViewById<View>(R.id.manual_box).visibility = View.VISIBLE
+            return
+        }
         if (pin.length != 6) { statusText.text = "Enter the 6‑digit PIN shown on the computer"; return }
 
         statusText.text = ""
@@ -111,7 +123,7 @@ class MainActivity : Activity() {
         override fun onDiscoveryStarted(serviceType: String) {}
         override fun onDiscoveryStopped(serviceType: String) {}
         override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-            runOnUiThread { searchingText.text = "Auto‑discovery unavailable — enter the IP manually" }
+            runOnUiThread { searchingText.text = "Can't search this network. Enter the address instead." }
         }
         override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
 
@@ -167,7 +179,7 @@ class MainActivity : Activity() {
             nsd.discoverServices("_phonekeys._tcp", NsdManager.PROTOCOL_DNS_SD, discoveryListener)
             discovering = true
         } catch (e: Exception) {
-            searchingText.text = "Auto‑discovery unavailable — enter the IP manually"
+            searchingText.text = "Can't search this network. Enter the address instead."
         }
     }
 
@@ -185,11 +197,11 @@ class MainActivity : Activity() {
     private fun renderDevices() {
         devicesList.removeAllViews()
         searchingText.visibility = if (found.isEmpty()) View.VISIBLE else View.GONE
-        searchingText.text = "Searching… (start the PhoneKeys receiver on your computer, same Wi‑Fi)"
+        searchingText.text = "Searching… Open PhoneKeys on your computer."
         val currentHost = hostField.text.toString()
         for (mac in found.values) {
             val item = TextView(this).apply {
-                text = "▭  ${mac.name}\n      ${mac.host}:${mac.port}"
+                text = "▭  ${mac.name}"
                 val t = KeyboardTheme.current(context)
                 setTextColor(if (mac.host == currentHost) t.accent else t.keyText)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)

@@ -10,34 +10,31 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <Button
-            android:id="@+id/bt_back"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:background="@drawable/key_bg"
-            android:tag="key"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:text="← Wi‑Fi"
-            android:textAllCaps="false"
-            android:textColor="@color/text" />
-
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Bluetooth"
-            android:textColor="@color/text"
-            android:textSize="30sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Your phone becomes a Bluetooth keyboard for any Mac, Windows or Linux computer. Nothing to install. US keyboard layout; emoji need Wi‑Fi."
-            android:textColor="@color/muted"
-            android:textSize="14sp" />
+            <Button
+                android:id="@+id/bt_back"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/key_bg"
+                android:tag="key"
+                android:text="←"
+                android:textColor="@color/text"
+                android:textSize="18sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:text="Bluetooth"
+                android:textColor="@color/text"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/bt_status"
@@ -51,11 +48,12 @@
             android:textSize="15sp" />
 
         <TextView
+            android:id="@+id/bt_paired_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
+            android:layout_marginTop="24dp"
             android:letterSpacing="0.1"
-            android:text="PAIRED DEVICES — TAP YOUR COMPUTER"
+            android:text="YOUR COMPUTERS"
             android:textColor="@color/muted"
             android:textSize="12sp" />
 
@@ -67,10 +65,10 @@
             android:orientation="vertical" />
 
         <Button
-            android:id="@+id/bt_discoverable"
+            android:id="@+id/bt_scan"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
             android:backgroundTint="@color/accent"
             android:tag="accent"
             android:text="Pair a new computer"
@@ -79,11 +77,40 @@
             android:textSize="17sp" />
 
         <TextView
+            android:id="@+id/bt_nearby_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:letterSpacing="0.1"
+            android:text="NEARBY — TAP YOUR COMPUTER"
+            android:textColor="@color/muted"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/bt_nearby"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="First time: tap “Pair a new computer”, then on the Mac open System Settings → Bluetooth and click Connect next to this phone.\n\nAlready paired this phone with the computer before? Remove it on both devices first (“Forget This Device”), then pair again so the Mac sees it as a keyboard.\n\nOn a Mac, if “Keyboard Setup Assistant” appears, pick ANSI or close it."
-            android:textColor="@color/muted"
-            android:textSize="13sp" />
+            android:layout_marginTop="8dp"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/bt_discoverable"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:padding="6dp"
+            android:text="Not listed? Make this phone visible instead"
+            android:textColor="@color/accent"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/bt_forget"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:padding="6dp"
+            android:text="Forget a device on this phone"
+            android:textColor="@color/accent"
+            android:textSize="14sp" />
     </LinearLayout>
 </ScrollView>

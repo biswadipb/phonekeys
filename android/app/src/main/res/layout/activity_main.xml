@@ -10,31 +10,40 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="PhoneKeys"
-            android:textColor="@color/text"
-            android:textSize="30sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Use this phone as a keyboard for your Mac, Windows or Linux computer.\nWi‑Fi: start the PhoneKeys receiver on the computer, then connect."
-            android:textColor="@color/muted"
-            android:textSize="14sp" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="PhoneKeys"
+                android:textColor="@color/text"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/open_settings"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/key_bg"
+                android:tag="key"
+                android:text="⚙︎"
+                android:textColor="@color/text"
+                android:textSize="20sp" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
-            android:text="COMPUTERS ON THIS WI‑FI"
+            android:letterSpacing="0.1"
+            android:text="ON THIS WI‑FI"
             android:textColor="@color/muted"
-            android:textSize="12sp"
-            android:letterSpacing="0.1" />
+            android:textSize="12sp" />
 
         <LinearLayout
             android:id="@+id/devices"
@@ -52,48 +61,60 @@
             android:textColor="@color/muted"
             android:textSize="14sp" />
 
+        <LinearLayout
+            android:id="@+id/manual_box"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/host"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_weight="3"
+                android:background="@drawable/field_bg"
+                android:tag="field"
+                android:hint="IP address"
+                android:inputType="textUri"
+                android:textColor="@color/text"
+                android:textColorHint="@color/muted" />
+
+            <EditText
+                android:id="@+id/port"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/field_bg"
+                android:tag="field"
+                android:hint="Port"
+                android:inputType="number"
+                android:text="5050"
+                android:textColor="@color/text"
+                android:textColorHint="@color/muted" />
+        </LinearLayout>
+
         <TextView
+            android:id="@+id/manual"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="CONNECTION"
-            android:textColor="@color/muted"
-            android:textSize="12sp"
-            android:letterSpacing="0.1" />
-
-        <EditText
-            android:id="@+id/host"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/field_bg"
-            android:tag="field"
-            android:hint="Computer IP address (e.g. 192.168.1.20)"
-            android:inputType="textUri"
-            android:textColor="@color/text"
-            android:textColorHint="@color/muted" />
-
-        <EditText
-            android:id="@+id/port"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/field_bg"
-            android:tag="field"
-            android:hint="Port"
-            android:inputType="number"
-            android:text="5050"
-            android:textColor="@color/text"
-            android:textColorHint="@color/muted" />
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="Enter address instead"
+            android:textColor="@color/accent"
+            android:textSize="14sp" />
 
         <EditText
             android:id="@+id/pin"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/field_bg"
             android:tag="field"
-            android:hint="PIN shown on the computer"
+            android:hint="PIN"
             android:inputType="numberPassword"
             android:maxLength="6"
             android:textColor="@color/text"
@@ -103,7 +124,7 @@
             android:id="@+id/connect"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="12dp"
             android:backgroundTint="@color/accent"
             android:tag="accent"
             android:text="Connect"
@@ -111,37 +132,30 @@
             android:textColor="#FFFFFF"
             android:textSize="17sp" />
 
-        <Button
-            android:id="@+id/bluetooth"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/key_bg"
-            android:tag="key"
-            android:text="Connect over Bluetooth instead"
-            android:textAllCaps="false"
-            android:textColor="@color/text"
-            android:textSize="16sp" />
-
-        <Button
-            android:id="@+id/open_settings"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/key_bg"
-            android:tag="key"
-            android:text="⚙︎  Keyboard settings &amp; themes"
-            android:textAllCaps="false"
-            android:textColor="@color/text"
-            android:textSize="16sp" />
-
         <TextView
             android:id="@+id/status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:gravity="center"
             android:textColor="#FFFF6B6B"
             android:textSize="14sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/bluetooth"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="24dp"
+            android:background="@drawable/key_bg"
+            android:tag="key"
+            android:text="Use Bluetooth instead"
+            android:textAllCaps="false"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
     </LinearLayout>
 </ScrollView>

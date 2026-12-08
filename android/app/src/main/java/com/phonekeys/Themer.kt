@@ -20,7 +20,7 @@ import android.widget.TextView
  * "key", "field", "accent") and remembered, so the theme can be re‑applied live.
  */
 object Themer {
-    private enum class Text { PRIMARY, MUTED, ON_ACCENT, ERROR, OTHER }
+    private enum class Text { PRIMARY, MUTED, ON_ACCENT, ERROR, OTHER , LINK }
     private enum class Bg { KEY, FIELD, ACCENT, NONE }
     private class Role(val text: Text, val bg: Bg)
 
@@ -56,6 +56,7 @@ object Themer {
         val text = when (c) {
             a.getColor(R.color.text) -> Text.PRIMARY
             a.getColor(R.color.muted) -> Text.MUTED
+            a.getColor(R.color.accent) -> if (v is Button) Text.PRIMARY else Text.LINK
             0xFFFFFFFF.toInt() -> if (v is Button) Text.ON_ACCENT else Text.PRIMARY
             0xFFFF6B6B.toInt() -> Text.ERROR
             else -> if (v is Button || v is EditText) Text.PRIMARY else Text.OTHER
@@ -75,6 +76,7 @@ object Themer {
             Text.PRIMARY -> v.setTextColor(t.keyText)
             Text.MUTED -> v.setTextColor(t.muted)
             Text.ON_ACCENT -> v.setTextColor(t.accentText)
+            Text.LINK -> v.setTextColor(t.accent)
             Text.ERROR, Text.OTHER -> {}
         }
         if (v is EditText) {

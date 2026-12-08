@@ -61,7 +61,7 @@ Switch any time with the button at the top of the keyboard screen.
 
 Above either keyboard are shortcut rows: modifiers (⌘ ⌥ ⌃ ⇧ on a Mac; Ctrl, Alt, Shift and Win/Super on a PC), arrows, esc, tab, Copy/Paste/Undo, app switcher, and F1 to F12. Tap a modifier, then a key; long‑press a modifier to keep it held down.
 
-All of this is in **⚙ Settings**, together with the computer type, vibration and sound, **Keep screen on** (on by default: the display never turns off while PhoneKeys is open), the number row, and a **Try the keyboard** button that works without a connection.
+**⚙ Settings** keeps the essentials up front: typing mode, computer, theme, RGB lighting, keyboard size, glide typing, suggestions & autocorrect, vibration, **Keep screen on** (on by default) and a **Try the keyboard** button that works without a connection. Everything else (glide trail, auto‑caps, number row, sound, shortcut rows, full screen, effect speed…) is under **More settings**.
 
 ## 1. Start the receiver (Wi‑Fi mode)
 
@@ -117,13 +117,15 @@ Download **PhoneKeys.apk** from the [latest release](https://github.com/biswadip
 
 ## 3. Connect
 
-**Wi‑Fi:** phone and computer on the same network. Open PhoneKeys; your computer appears under "Computers on this Wi‑Fi" (or type its IP address). Enter the PIN and tap **Connect**.
+**Wi‑Fi:** phone and computer on the same network. Open PhoneKeys; your computer appears under "On this Wi‑Fi" (or tap **Enter address instead**). Tap it, enter the PIN and tap **Connect**.
 
-**Bluetooth:** tap **Connect over Bluetooth instead** and allow "Nearby devices".
-1. **First time:** tap **Pair a new computer**, then pair from the computer's Bluetooth settings (Mac: System Settings → Bluetooth; Windows: Settings → Bluetooth & devices → Add device; Linux: Settings → Bluetooth).
-   - If the phone was paired with that computer before, remove it on both sides first, then pair again with PhoneKeys open, so the computer learns it's a keyboard.
+**Bluetooth:** tap **Use Bluetooth instead** and allow "Nearby devices".
+1. **First time:** on the computer, turn Bluetooth on and open its Bluetooth settings (Mac: System Settings → Bluetooth). On the phone, tap **Pair a new computer**, then tap your computer in the list. A code appears on both: confirm it on both.
+   - Pairing is started from the phone on purpose: Macs pair much more reliably that way, because the phone is already acting as a keyboard when the Mac first sees it.
+   - **Pairing fails?** The Mac probably remembers the phone from before as a phone, not a keyboard. On the Mac, click ⓘ next to the phone in Bluetooth settings → **Forget This Device**. On the phone, tap **Forget a device on this phone** and forget the Mac. Then pair again.
+   - Computer not in the list? Tap **Make this phone visible instead** and pair from the computer's Bluetooth settings.
    - On a Mac, if *Keyboard Setup Assistant* appears, choose ANSI or close it.
-2. After that, tap the computer in the paired list.
+2. After that, tap the computer under **Your computers**.
 3. In **Settings → Computer**, pick Mac, Windows or Linux so the modifier keys and shortcuts match. Over Wi‑Fi this is detected automatically.
 
 If the Bluetooth screen says the phone "doesn't allow apps to act as a Bluetooth keyboard", the manufacturer has turned off Android's keyboard profile. Use Wi‑Fi instead.
