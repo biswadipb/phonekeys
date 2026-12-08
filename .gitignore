@@ -3,6 +3,9 @@
 
 # Built binaries (build them from source, or grab from Releases)
 mac/phonekeys-server
+mac/PhoneKeys.app/
+mac/.build/
+mac/dist/
 *.apk
 
 # Android / Gradle
