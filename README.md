@@ -56,6 +56,7 @@ Switch any time with the button at the top of the keyboard screen.
   - Windows/Linux get a PC layout: ctrl, ⊞ Win / ❖ Super, alt, enter, backspace.
   - Multi‑touch: hold ⌘ with one finger and tap C with another. Tapping a modifier on its own latches it for the next key.
   - fn + arrows send Home, End, Page Up and Page Down.
+  - The screen shows only the keyboard. To close the app, press **volume up + volume down together**. Android doesn't let apps read the power button, so the volume buttons are used instead. A single volume press does nothing in this mode.
 - **Phone keyboard**: type with Gboard, Samsung Keyboard, SwiftKey or whatever you have installed. Its predictions and autocorrect are off by default so each key arrives instantly. Turn them on in Settings.
 
 Above either keyboard are shortcut rows: modifiers (⌘ ⌥ ⌃ ⇧ on a Mac; Ctrl, Alt, Shift and Win/Super on a PC), arrows, esc, tab, Copy/Paste/Undo, app switcher, and F1 to F12. Tap a modifier, then a key; long‑press a modifier to keep it held down.

@@ -103,7 +103,7 @@ class SettingsActivity : Activity() {
             "Built‑in keyboard with glide typing, suggestions and themes"), weighted())
         modes.addView(View(this), LinearLayout.LayoutParams(px(10), 1))
         modes.addView(modeCard(Prefs.MODE_LAPTOP, "▭", "Laptop",
-            "Landscape, full MacBook / PC layout with F‑keys and arrows"), weighted())
+            "Landscape, full MacBook / PC layout. Close with volume up + down"), weighted())
         modes.addView(View(this), LinearLayout.LayoutParams(px(10), 1))
         modes.addView(modeCard(Prefs.MODE_PHONE, "▯", "Phone keyboard",
             "Gboard, Samsung or any keyboard app"), weighted())

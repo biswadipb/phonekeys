@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -161,7 +162,13 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
         keysContainer.visibility = if (Prefs.macRows && !laptopMode) View.VISIBLE else View.GONE
         capture.visibility = if (laptopMode) View.GONE else View.VISIBLE
         laptop.visibility = if (laptopMode) View.VISIBLE else View.GONE
-        echo.visibility = if (laptopMode) View.VISIBLE else View.GONE
+        // Laptop mode is just the keyboard: no title, buttons or echo. Close with volume up + down.
+        findViewById<View>(R.id.top_bar).visibility = if (laptopMode) View.GONE else View.VISIBLE
+        echo.visibility = View.GONE
+        if (laptopMode && !closeHintShown) {
+            closeHintShown = true
+            Toast.makeText(this, "Press volume up + volume down together to close", Toast.LENGTH_LONG).show()
+        }
         requestedOrientation = if (laptopMode) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
@@ -189,6 +196,42 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
         applySystemBars()
     }
 
+    private var closeHintShown = false
+    private val volumeDown = HashMap<Int, Long>()   // volume key → when it went down
+
+    /**
+     * Laptop mode has no buttons, so volume up + volume down pressed together closes the app.
+     * (Android doesn't let apps read the power button.) Volume keys don't change the volume here.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val code = event.keyCode
+        if (Prefs.typingMode != Prefs.MODE_LAPTOP ||
+            (code != KeyEvent.KEYCODE_VOLUME_UP && code != KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            return super.dispatchKeyEvent(event)
+        }
+        val now = event.eventTime
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) {
+                volumeDown[code] = now
+                val other = if (code == KeyEvent.KEYCODE_VOLUME_UP) KeyEvent.KEYCODE_VOLUME_DOWN else KeyEvent.KEYCODE_VOLUME_UP
+                // "Together": the other one is still held, or was pressed within the last 0.6 s.
+                val t = volumeDown[other]
+                if (t != null && now - t < 600) closeApp()
+            }
+            KeyEvent.ACTION_UP -> volumeDown.remove(code)?.let { downAt ->
+                // Keep a short memory of the release so a slightly staggered press still counts.
+                if (now - downAt < 600) volumeDown[code] = now
+                window.decorView.postDelayed({ volumeDown.remove(code) }, 600)
+            }
+        }
+        return true
+    }
+
+    private fun closeApp() {
+        Connection.disconnect()
+        finishAffinity()
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (Prefs.typingMode == Prefs.MODE_QWERTY) sizeKeyboard()
@@ -211,7 +254,8 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
     }
 
     private fun applySystemBars() {
-        val hide = Prefs.typingMode != Prefs.MODE_PHONE && Prefs.hideSystemBars
+        val hide = Prefs.typingMode == Prefs.MODE_LAPTOP ||
+            (Prefs.typingMode != Prefs.MODE_PHONE && Prefs.hideSystemBars)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val c = window.insetsController ?: return
             if (hide) {
