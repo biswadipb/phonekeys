@@ -67,7 +67,7 @@ All of this is in **⚙ Settings**, together with the computer type, vibration a
 
 ### Mac
 
-1. Download **PhoneKeys-mac.zip** from the [latest release](https://github.com/biswadipb/macdroidboard/releases/latest). Double‑click it and drag **PhoneKeys** into **Applications**.
+1. Download **PhoneKeys-mac.zip** from the [latest release](https://github.com/biswadipb/phonekeys/releases/latest). Double‑click it and drag **PhoneKeys** into **Applications**.
 2. Open PhoneKeys. The first time, macOS says it can't verify the developer, because the app isn't signed with a paid Apple developer account.
    - **macOS 15 and later:** click **Done**, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
    - **macOS 14 and earlier:** right‑click PhoneKeys in Applications, choose **Open**, then click **Open**.
@@ -110,7 +110,7 @@ Receiver options (`pc/`): `--port 6000`, `--cmd-as super` (make the app's ⌘ ke
 
 ## 2. Install the Android app
 
-Download **PhoneKeys.apk** from the [latest release](https://github.com/biswadipb/macdroidboard/releases/latest) and open it on the phone (allow installing from your browser or Files app when asked), or build it yourself:
+Download **PhoneKeys.apk** from the [latest release](https://github.com/biswadipb/phonekeys/releases/latest) and open it on the phone (allow installing from your browser or Files app when asked), or build it yourself:
 
 1. Install [Android Studio](https://developer.android.com/studio) and open the `android` folder.
 2. Plug in the phone with **USB debugging** on and click **Run ▶**, or use **Build → Build APK(s)**.
