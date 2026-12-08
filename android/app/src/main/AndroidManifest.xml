@@ -6,6 +6,13 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
+    <!-- Bluetooth keyboard mode -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
@@ -24,8 +31,13 @@
         </activity>
 
         <activity
+            android:name=".BluetoothActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".KeyboardActivity"
             android:exported="false"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
     </application>
 </manifest>

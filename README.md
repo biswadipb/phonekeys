@@ -4,10 +4,17 @@ Two parts:
 
 | Part | Folder | What it does |
 |---|---|---|
-| Mac receiver | `mac/` | A small command‑line program. It waits for the phone on your Wi‑Fi and types whatever the phone sends. |
+| Mac receiver | `mac/` | Needed for Wi‑Fi mode only. A small command‑line program. It waits for the phone on your Wi‑Fi and types whatever the phone sends. |
 | Android app | `android/` | Uses your phone's normal keyboard (Gboard, Samsung, SwiftKey…) and sends each keystroke to the Mac. |
 
-They talk over your local Wi‑Fi. Each time you start the Mac receiver it shows a 6‑digit PIN, so other devices on the network can't type on your Mac.
+Two ways to connect:
+
+| | Wi‑Fi | Bluetooth |
+|---|---|---|
+| Mac software | `phonekeys-server` must be running | None: the phone pairs as a normal Bluetooth keyboard |
+| Emoji, accents, other scripts | ✅ | ❌ (US keyboard layout only) |
+| Android version | 8.0+ | 9.0+, and the phone maker must allow Bluetooth keyboard mode |
+| Security | 6‑digit PIN each session | Standard Bluetooth pairing |
 
 ## 1. Mac: run the receiver
 
@@ -44,7 +51,19 @@ Extras on the keyboard screen:
 - **⌘ ⌥ ⌃ ⇧**: tap one, then a key, to send a combination (for example ⌘ then `c` = copy). Long‑press a modifier to keep it held down.
 - **esc, tab, arrows, ⌫, ⏎**
 - A scrolling row with Copy, Paste, Undo, Select all, Spotlight (⌘Space), App switch (⌘Tab), Close, New tab, Home/End, Page Up/Down, Forward delete, and F1 to F12.
-- Emoji and non‑English characters are typed as Unicode.
+- Emoji and non‑English characters are typed as Unicode (Wi‑Fi only).
+
+## Bluetooth mode
+
+No Mac receiver needed.
+
+1. In PhoneKeys, tap **Connect over Bluetooth instead** and allow the "Nearby devices" permission.
+2. **First time only:** tap **Pair a new Mac**, allow the phone to be visible, then on the Mac open **System Settings → Bluetooth**, find your phone under *Nearby Devices* and click **Connect**. Confirm the code on both devices.
+   - If the phone was already paired with this Mac before, remove it on both sides first ("Forget This Device"), then pair again with PhoneKeys open, so the Mac learns it's a keyboard.
+   - If the Mac shows *Keyboard Setup Assistant*, choose ANSI or just close it.
+3. After that, open the Bluetooth screen and tap your Mac in the paired list. The keyboard screen opens when it connects.
+
+If the screen says the phone "doesn't allow apps to act as a Bluetooth keyboard", the manufacturer has turned off Android's keyboard profile. Use Wi‑Fi instead.
 
 ## Troubleshooting
 

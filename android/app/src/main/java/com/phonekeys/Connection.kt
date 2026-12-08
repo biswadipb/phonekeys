@@ -1,28 +1,16 @@
 package com.phonekeys
 
-import android.os.Handler
-import android.os.Looper
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.BufferedWriter
-import java.io.IOException
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
-import java.net.InetSocketAddress
-import java.net.Socket
-import java.util.concurrent.Executors
+/** A way of getting keystrokes to the Mac: Wi‑Fi (via phonekeys-server) or Bluetooth (as a keyboard). */
+interface Transport {
+    val isConnected: Boolean
+    fun sendText(text: String)
+    fun sendKey(key: String, mods: Collection<String>)
+    fun disconnect()
+}
 
-/**
- * One TCP connection to the Mac receiver. Messages are JSON objects, one per line.
- * All network work runs on a single background thread so keystrokes stay in order.
- */
+/** The connection the keyboard screen is currently typing into. */
 object Connection {
-    private val io = Executors.newSingleThreadExecutor()
-    private val main = Handler(Looper.getMainLooper())
-
-    @Volatile private var socket: Socket? = null
-    @Volatile private var writer: BufferedWriter? = null
+    private var active: Transport? = null
 
     var serverName: String = ""
         private set
@@ -30,81 +18,33 @@ object Connection {
     /** Called on the main thread when the connection drops unexpectedly. */
     var onDisconnected: (() -> Unit)? = null
 
-    val isConnected: Boolean get() = socket?.isConnected == true && socket?.isClosed == false
+    val isConnected: Boolean get() = active?.isConnected == true
 
+    /** Connect over Wi‑Fi to phonekeys-server. */
     fun connect(host: String, port: Int, pin: String, name: String, callback: (Throwable?) -> Unit) {
-        io.execute {
-            closeNow()
-            try {
-                val s = Socket()
-                s.connect(InetSocketAddress(host, port), 5000)
-                s.tcpNoDelay = true
-                s.soTimeout = 6000
-                val w = BufferedWriter(OutputStreamWriter(s.getOutputStream(), Charsets.UTF_8))
-                val r = BufferedReader(InputStreamReader(s.getInputStream(), Charsets.UTF_8))
-
-                w.write(JSONObject().put("type", "auth").put("pin", pin).toString())
-                w.newLine()
-                w.flush()
-
-                val reply = r.readLine()?.let { JSONObject(it) }
-                    ?: throw IOException("The Mac closed the connection")
-                if (!reply.optBoolean("ok")) {
-                    s.close()
-                    throw IOException(reply.optString("error", "Wrong PIN"))
-                }
-                s.soTimeout = 0
-                socket = s
-                writer = w
+        WifiTransport.connect(host, port, pin) { error ->
+            if (error == null) {
+                active = WifiTransport
                 serverName = name.ifBlank { host }
-
-                // Watch for the Mac going away.
-                Thread {
-                    try { while (r.readLine() != null) { /* ignore pongs */ } } catch (_: Exception) {}
-                    if (socket === s) {
-                        closeNow()
-                        main.post { onDisconnected?.invoke() }
-                    }
-                }.apply { isDaemon = true }.start()
-
-                main.post { callback(null) }
-            } catch (e: Exception) {
-                main.post { callback(e) }
             }
+            callback(error)
         }
     }
 
-    fun sendText(text: String) {
-        if (text.isEmpty()) return
-        send(JSONObject().put("type", "text").put("text", text))
+    /** Use an already connected Bluetooth keyboard link. */
+    fun useBluetooth(name: String) {
+        active = BluetoothKeyboard
+        serverName = name
     }
 
-    fun sendKey(key: String, mods: Collection<String> = emptyList()) {
-        send(JSONObject().put("type", "key").put("key", key).put("mods", JSONArray(mods)))
-    }
+    fun sendText(text: String) { active?.sendText(text) }
 
-    private fun send(obj: JSONObject) {
-        io.execute {
-            val w = writer ?: return@execute
-            try {
-                w.write(obj.toString())
-                w.newLine()
-                w.flush()
-            } catch (e: IOException) {
-                closeNow()
-                main.post { onDisconnected?.invoke() }
-            }
-        }
-    }
+    fun sendKey(key: String, mods: Collection<String> = emptyList()) { active?.sendKey(key, mods) }
 
-    fun disconnect() {
-        io.execute { closeNow() }
-    }
+    fun disconnect() { active?.disconnect() }
 
-    private fun closeNow() {
-        val s = socket
-        socket = null
-        writer = null
-        try { s?.close() } catch (_: IOException) {}
+    /** Transports call this (on the main thread) when their link goes away. */
+    fun dropped(from: Transport) {
+        if (active === from) onDisconnected?.invoke()
     }
 }

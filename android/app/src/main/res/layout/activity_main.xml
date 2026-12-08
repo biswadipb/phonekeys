@@ -23,7 +23,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Use this phone as a keyboard for your Mac.\nRun phonekeys-server on the Mac, then connect."
+            android:text="Use this phone as a keyboard for your Mac.\nWi‑Fi: run phonekeys-server on the Mac, then connect."
             android:textColor="@color/muted"
             android:textSize="14sp" />
 
@@ -106,6 +106,17 @@
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="17sp" />
+
+        <Button
+            android:id="@+id/bluetooth"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/key_bg"
+            android:text="Connect over Bluetooth instead"
+            android:textAllCaps="false"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
 
         <TextView
             android:id="@+id/status"

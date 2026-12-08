@@ -53,6 +53,9 @@ class MainActivity : Activity() {
         selectedName = prefs.getString("name", "") ?: ""
 
         connectButton.setOnClickListener { connect() }
+        findViewById<Button>(R.id.bluetooth).setOnClickListener {
+            startActivity(Intent(this, BluetoothActivity::class.java))
+        }
         nsd = getSystemService(NsdManager::class.java)
     }
 
