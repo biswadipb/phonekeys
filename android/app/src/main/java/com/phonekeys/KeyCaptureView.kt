@@ -28,6 +28,10 @@ class KeyCaptureView @JvmOverloads constructor(
 
     var listener: Listener? = null
 
+    /** False while the built‑in QWERTY keyboard is used: the pad then only shows what's typed. */
+    var imeEnabled = true
+        set(v) { field = v; invalidate() }
+
     private fun sp(v: Float) =
         android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
 
@@ -50,15 +54,42 @@ class KeyCaptureView @JvmOverloads constructor(
         isFocusableInTouchMode = true
     }
 
-    override fun onCheckIsTextEditor() = true
+    override fun onCheckIsTextEditor() = imeEnabled
+
+    fun applyTheme(t: KeyboardTheme) {
+        echoPaint.color = t.keyText
+        hintPaint.color = (t.keyText and 0x00FFFFFF) or 0x99000000.toInt()
+        invalidate()
+    }
+
+    /** Show text typed by the built‑in keyboard. */
+    fun echoText(t: String) {
+        echo.append(t.replace('\n', '⏎'))
+        trimEcho()
+    }
+
+    fun echoBackspace() {
+        if (echo.isNotEmpty()) {
+            echo.setLength(echo.length - Character.charCount(echo.codePointBefore(echo.length)))
+            invalidate()
+        }
+    }
 
     override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection {
         // "Visible password" turns off autocorrect/prediction in most keyboards, so every
         // keypress arrives immediately instead of being held back as a composing word.
-        outAttrs.inputType = InputType.TYPE_CLASS_TEXT or
-            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or
-            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
-            InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        Prefs.init(context)
+        outAttrs.inputType = if (Prefs.phoneImeSuggestions) {
+            // Let the keyboard app predict and autocorrect. Corrections arrive as composing text,
+            // which CaptureConnection mirrors with backspaces.
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        } else {
+            InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        }
         outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or
             EditorInfo.IME_FLAG_NO_FULLSCREEN or
             EditorInfo.IME_ACTION_NONE
@@ -68,7 +99,7 @@ class KeyCaptureView @JvmOverloads constructor(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.action == MotionEvent.ACTION_UP) {
+        if (event.action == MotionEvent.ACTION_UP && imeEnabled) {
             showKeyboard()
             performClick()
         }
@@ -135,10 +166,12 @@ class KeyCaptureView @JvmOverloads constructor(
         val cy = height / 2f
         if (echo.isNotEmpty()) {
             canvas.drawText(echo.toString(), cx, cy, echoPaint)
-            canvas.drawText("Tap to show keyboard", cx, cy + echoPaint.textSize * 1.4f, hintPaint)
-        } else {
+            if (imeEnabled) canvas.drawText("Tap to show keyboard", cx, cy + echoPaint.textSize * 1.4f, hintPaint)
+        } else if (imeEnabled) {
             canvas.drawText("Tap here and start typing", cx, cy, hintPaint)
-            canvas.drawText("Keys go straight to your Mac", cx, cy + hintPaint.textSize * 1.5f, hintPaint)
+            canvas.drawText("Keys go straight to your computer", cx, cy + hintPaint.textSize * 1.5f, hintPaint)
+        } else if (height > hintPaint.textSize * 3) {
+            canvas.drawText("Type below — it goes straight to your computer", cx, cy, hintPaint)
         }
     }
 

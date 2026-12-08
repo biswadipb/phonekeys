@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        findViewById<android.view.View>(android.R.id.content).padForSystemBars()
 
         hostField = findViewById(R.id.host)
         portField = findViewById(R.id.port)
@@ -53,6 +54,9 @@ class MainActivity : Activity() {
         selectedName = prefs.getString("name", "") ?: ""
 
         connectButton.setOnClickListener { connect() }
+        findViewById<Button>(R.id.open_settings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
         findViewById<Button>(R.id.bluetooth).setOnClickListener {
             startActivity(Intent(this, BluetoothActivity::class.java))
         }
@@ -73,8 +77,8 @@ class MainActivity : Activity() {
         val host = hostField.text.toString().trim()
         val port = portField.text.toString().toIntOrNull() ?: 5050
         val pin = pinField.text.toString().trim()
-        if (host.isEmpty()) { statusText.text = "Pick a Mac above or type its IP address"; return }
-        if (pin.length != 6) { statusText.text = "Enter the 6‑digit PIN shown on the Mac"; return }
+        if (host.isEmpty()) { statusText.text = "Pick a computer above or type its IP address"; return }
+        if (pin.length != 6) { statusText.text = "Enter the 6‑digit PIN shown on the computer"; return }
 
         statusText.text = ""
         connectButton.isEnabled = false
@@ -174,7 +178,7 @@ class MainActivity : Activity() {
     private fun renderDevices() {
         devicesList.removeAllViews()
         searchingText.visibility = if (found.isEmpty()) View.VISIBLE else View.GONE
-        searchingText.text = "Searching… (make sure phonekeys-server is running and you're on the same Wi‑Fi)"
+        searchingText.text = "Searching… (start the PhoneKeys receiver on your computer, same Wi‑Fi)"
         val currentHost = hostField.text.toString()
         for (mac in found.values) {
             val item = TextView(this).apply {

@@ -31,6 +31,10 @@
         </activity>
 
         <activity
+            android:name=".SettingsActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".BluetoothActivity"
             android:exported="false" />
 
@@ -38,6 +42,7 @@
             android:name=".KeyboardActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
     </application>
 </manifest>

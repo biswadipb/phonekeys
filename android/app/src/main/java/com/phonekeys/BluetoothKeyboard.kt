@@ -115,6 +115,7 @@ object BluetoothKeyboard : Transport {
 
     override fun sendKey(key: String, mods: Collection<String>) {
         var m = modMask(mods)
+        if (key == "super") { press(m or MOD_GUI, 0); return }
         val code = namedKeys[key.lowercase()] ?: run {
             if (key.length != 1) return
             val k = charKey(key[0]) ?: return
@@ -228,7 +229,7 @@ object BluetoothKeyboard : Transport {
     private fun modMask(mods: Collection<String>): Int {
         var m = 0
         for (x in mods) m = m or when (x) {
-            "cmd" -> MOD_GUI
+            "cmd", "super", "win" -> MOD_GUI
             "shift" -> MOD_SHIFT
             "alt", "option" -> MOD_ALT
             "ctrl" -> MOD_CTRL

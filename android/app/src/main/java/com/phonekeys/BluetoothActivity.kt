@@ -31,6 +31,7 @@ class BluetoothActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_bluetooth)
+        findViewById<android.view.View>(android.R.id.content).padForSystemBars()
         statusText = findViewById(R.id.bt_status)
         devicesList = findViewById(R.id.bt_devices)
         discoverButton = findViewById(R.id.bt_discoverable)
@@ -86,8 +87,8 @@ class BluetoothActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQ_ENABLE && adapter?.isEnabled == true) begin()
         if (requestCode == REQ_DISCOVERABLE && resultCode != RESULT_CANCELED) {
-            statusText.text = "Phone is visible for 2 minutes.\n\nOn your Mac: System Settings → Bluetooth → " +
-                "find “${adapter?.name}” under Nearby Devices → Connect. Accept the code on both devices."
+            statusText.text = "Phone is visible for 2 minutes.\n\nOn your computer, open Bluetooth settings and " +
+                "connect to “${adapter?.name}”. Accept the code on both devices."
         }
     }
 
@@ -103,10 +104,10 @@ class BluetoothActivity : Activity() {
     }
 
     private fun onState(state: BluetoothKeyboard.State, device: BluetoothDevice?) {
-        val name = device?.name ?: "Mac"
+        val name = device?.name ?: "computer"
         statusText.text = when (state) {
             BluetoothKeyboard.State.OFF, BluetoothKeyboard.State.STARTING -> "Starting Bluetooth keyboard…"
-            BluetoothKeyboard.State.READY -> "Ready. Tap your Mac below, or pair a new one."
+            BluetoothKeyboard.State.READY -> "Ready. Tap your computer below, or pair a new one."
             BluetoothKeyboard.State.CONNECTING -> "Connecting to $name…"
             BluetoothKeyboard.State.CONNECTED -> "Connected to $name"
             BluetoothKeyboard.State.UNSUPPORTED ->

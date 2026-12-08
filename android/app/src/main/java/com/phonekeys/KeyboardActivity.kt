@@ -1,21 +1,39 @@
 package com.phonekeys
 
 import android.app.Activity
+import android.content.Intent
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 
+/**
+ * The typing screen. Two modes:
+ *  - Phone keyboard: the phone's own keyboard app (Gboard, Samsung…) types into the pad.
+ *  - QWERTY: PhoneKeys' built‑in full‑screen keyboard with glide typing and suggestions.
+ */
 class KeyboardActivity : Activity(), KeyCaptureView.Listener {
 
+    private lateinit var root: LinearLayout
     private lateinit var capture: KeyCaptureView
+    private lateinit var qwerty: QwertyKeyboardView
+    private lateinit var keysContainer: LinearLayout
+    private lateinit var title: TextView
+    private lateinit var modeButton: Button
+    private lateinit var engine: TypingEngine
+    private val allButtons = mutableListOf<Button>()
 
     /** Modifier name → its toggle button. Modifiers apply to the next key, then release. */
     private val modButtons = linkedMapOf<String, Button>()
@@ -24,30 +42,62 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Prefs.init(this)
         setContentView(R.layout.activity_keyboard)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        findViewById<TextView>(R.id.title).text = "⌨️  ${Connection.serverName}"
-        findViewById<Button>(R.id.disconnect).setOnClickListener {
-            Connection.disconnect()
-            finish()
-        }
-
+        root = findViewById(R.id.root)
+        root.padForSystemBars()
+        title = findViewById(R.id.title)
+        title.text = if (intent.getBooleanExtra(EXTRA_DEMO, false)) "Demo — not connected" else Connection.serverName
         capture = findViewById(R.id.capture)
         capture.listener = this
+        qwerty = findViewById(R.id.qwerty)
+        keysContainer = findViewById(R.id.keys)
+        modeButton = findViewById(R.id.mode)
 
-        buildKeys(findViewById(R.id.keys))
+        val disconnect = findViewById<Button>(R.id.disconnect)
+        disconnect.setOnClickListener { Connection.disconnect(); finish() }
+        val settings = findViewById<Button>(R.id.settings)
+        settings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+        modeButton.setOnClickListener {
+            Prefs.typingMode = if (Prefs.typingMode == Prefs.MODE_QWERTY) Prefs.MODE_PHONE else Prefs.MODE_QWERTY
+            applyMode()
+        }
+        allButtons += listOf(disconnect, settings, modeButton)
+
+        engine = TypingEngine(Dictionary.get(this), object : TypingEngine.Sink {
+            override fun text(s: String) {
+                capture.echoText(s)
+                onText(s)
+            }
+            override fun key(name: String) {
+                if (name == "backspace") capture.echoBackspace() else if (name == "return") capture.echoText("\n")
+                sendKeyWithMods(name)
+            }
+        })
+        qwerty.engine = engine
+
+        buildKeys(keysContainer)
 
         Connection.onDisconnected = {
-            Toast.makeText(this, "Disconnected from Mac", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Disconnected", Toast.LENGTH_SHORT).show()
             finish()
         }
     }
 
     override fun onResume() {
         super.onResume()
-        if (!Connection.isConnected) { finish(); return }
-        capture.postDelayed({ capture.showKeyboard() }, 250)
+        if (!Connection.isConnected && !intent.getBooleanExtra(EXTRA_DEMO, false)) { finish(); return }
+        // Settings may have changed while we were away.
+        if (builtForOs != Prefs.computerOs) {
+            keysContainer.removeAllViews(); modButtons.clear(); lockedMods.clear()
+            allButtons.retainAll(listOf(findViewById(R.id.disconnect), findViewById(R.id.settings), modeButton))
+            buildKeys(keysContainer)
+        }
+        qwerty.reloadSettings()
+        applyTheme()
+        applyMode()
     }
 
     override fun onDestroy() {
@@ -56,24 +106,109 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
         if (isFinishing) Connection.disconnect()
     }
 
-    // --- KeyCaptureView.Listener ---
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applySystemBars()
+    }
+
+    // --- Modes ---
+
+    private fun applyMode() {
+        val qwertyMode = Prefs.typingMode == Prefs.MODE_QWERTY
+        val imm = getSystemService(InputMethodManager::class.java)
+        modeButton.text = if (qwertyMode) "📱 Phone kb" else "⌨️ QWERTY"
+        keysContainer.visibility = if (Prefs.macRows) View.VISIBLE else View.GONE
+
+        if (qwertyMode) {
+            capture.imeEnabled = false
+            imm.hideSoftInputFromWindow(capture.windowToken, 0)
+            capture.clearFocus()
+            qwerty.visibility = View.VISIBLE
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            sizeKeyboard()
+        } else {
+            capture.imeEnabled = true
+            qwerty.visibility = View.GONE
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            imm.restartInput(capture)
+            capture.postDelayed({ capture.showKeyboard() }, 250)
+        }
+        applySystemBars()
+    }
+
+    /** Built‑in keyboard height = chosen percentage of the screen. */
+    private fun sizeKeyboard() {
+        val screenH = resources.displayMetrics.heightPixels
+        val h = screenH * Prefs.keyboardHeightPct / 100
+        val lp = qwerty.layoutParams
+        if (lp.height != h) { lp.height = h; qwerty.layoutParams = lp }
+    }
+
+    private fun applySystemBars() {
+        val hide = Prefs.typingMode == Prefs.MODE_QWERTY && Prefs.hideSystemBars
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val c = window.insetsController ?: return
+            if (hide) {
+                c.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                c.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            } else c.show(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (hide)
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            else 0
+        }
+    }
+
+    private fun applyTheme() {
+        val t = KeyboardTheme.current(this)
+        root.background = t.backgroundDrawable()
+        window.statusBarColor = t.background.first()
+        window.navigationBarColor = t.background.last()
+        title.setTextColor(t.keyText)
+        capture.background = GradientDrawable().apply {
+            cornerRadius = 16 * resources.displayMetrics.density
+            setColor((t.keyText and 0x00FFFFFF) or 0x14000000)
+        }
+        capture.applyTheme(t)
+        for (b in allButtons + modButtons.values) {
+            b.background = t.buttonBackground(this)
+            b.setTextColor(t.buttonTextColors())
+        }
+        qwerty.theme = t
+    }
+
+    // --- KeyCaptureView.Listener (phone keyboard mode) and engine output ---
 
     override fun onText(text: String) {
         val mods = activeMods()
         if (mods.isNotEmpty() && text.codePointCount(0, text.length) == 1 && text != "\n") {
-            // e.g. ⌘ + c → Cmd‑C on the Mac
+            // e.g. ⌘ + c → Cmd‑C on the computer
             Connection.sendKey(text, mods)
             releaseMods()
+            engine.reset()
         } else {
             Connection.sendText(text)
         }
     }
 
-    override fun onKey(key: String) = pressKey(key)
+    override fun onKey(key: String) = sendKeyWithMods(key)
 
-    private fun pressKey(key: String) {
-        Connection.sendKey(key, activeMods())
+    private fun sendKeyWithMods(key: String) {
+        val mods = activeMods()
+        Connection.sendKey(key, mods)
+        if (mods.isNotEmpty()) engine.reset()
         releaseMods()
+    }
+
+    /** Keys from the extra rows (arrows, esc, shortcuts…) move the cursor, so word tracking restarts. */
+    private fun extraKey(key: String, extraMods: List<String> = emptyList()) {
+        Connection.sendKey(key, (extraMods + activeMods()).distinct())
+        releaseMods()
+        engine.reset()
     }
 
     private fun activeMods(): List<String> = modButtons.filter { it.value.isSelected }.keys.toList()
@@ -82,12 +217,18 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
         for ((name, btn) in modButtons) if (name !in lockedMods) btn.isSelected = false
     }
 
-    // --- UI ---
+    // --- Extra rows: modifiers, navigation, shortcuts ---
+
+    private var builtForOs = ""
 
     private fun buildKeys(container: LinearLayout) {
-        // Row 1: modifiers
+        builtForOs = Prefs.computerOs
+        val mac = Prefs.computerOs == "mac"
         val modRow = row(container)
-        listOf("cmd" to "⌘ cmd", "alt" to "⌥ opt", "ctrl" to "⌃ ctrl", "shift" to "⇧ shift").forEach { (name, label) ->
+        val modKeys = if (mac) listOf("cmd" to "⌘ cmd", "alt" to "⌥ opt", "ctrl" to "⌃ ctrl", "shift" to "⇧ shift")
+        else listOf("ctrl" to "ctrl", "alt" to "alt", "shift" to "⇧ shift",
+            "super" to if (Prefs.computerOs == "windows") "⊞ win" else "❖ super")
+        modKeys.forEach { (name, label) ->
             val b = keyButton(modRow, label) { v ->
                 lockedMods.remove(name)
                 v.isSelected = !v.isSelected
@@ -102,54 +243,41 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
             modButtons[name] = b
         }
 
-        // Row 2: editing + arrows
         val navRow = row(container)
         listOf("escape" to "esc", "tab" to "tab", "left" to "←", "up" to "↑", "down" to "↓",
             "right" to "→", "backspace" to "⌫", "return" to "⏎").forEach { (key, label) ->
-            keyButton(navRow, label) { pressKey(key) }
+            keyButton(navRow, label) { extraKey(key) }
         }
 
-        // Row 3: shortcuts and extra keys, scrollable
-        val scroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-        container.addView(scroll)
+        val scroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        container.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         val extra = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         scroll.addView(extra)
 
+        val p = if (mac) "cmd" else "ctrl"
         val shortcuts = listOf(
-            Triple("Copy", "c", listOf("cmd")),
-            Triple("Paste", "v", listOf("cmd")),
-            Triple("Cut", "x", listOf("cmd")),
-            Triple("Undo", "z", listOf("cmd")),
-            Triple("Select all", "a", listOf("cmd")),
-            Triple("Spotlight", "space", listOf("cmd")),
-            Triple("App switch", "tab", listOf("cmd")),
-            Triple("Close", "w", listOf("cmd")),
-            Triple("New tab", "t", listOf("cmd")),
+            Triple("Copy", "c", listOf(p)), Triple("Paste", "v", listOf(p)),
+            Triple("Cut", "x", listOf(p)), Triple("Undo", "z", listOf(p)),
+            Triple("Select all", "a", listOf(p)),
+            if (mac) Triple("Spotlight", "space", listOf("cmd"))
+            else Triple(if (Prefs.computerOs == "windows") "Start" else "Activities", "super", emptyList()),
+            Triple("App switch", "tab", listOf(if (mac) "cmd" else "alt")),
+            Triple("Close", "w", listOf(p)), Triple("New tab", "t", listOf(p)),
         )
-        for ((label, key, mods) in shortcuts) {
-            keyButton(extra, label, fixedWidth = true) {
-                Connection.sendKey(key, (mods + activeMods()).distinct())
-                releaseMods()
-            }
-        }
+        for ((label, key, mods) in shortcuts) keyButton(extra, label, fixedWidth = true) { extraKey(key, mods) }
         listOf("home" to "home", "end" to "end", "pageup" to "pg up", "pagedown" to "pg dn",
             "forwarddelete" to "del ⌦").forEach { (key, label) ->
-            keyButton(extra, label, fixedWidth = true) { pressKey(key) }
+            keyButton(extra, label, fixedWidth = true) { extraKey(key) }
         }
-        for (i in 1..12) keyButton(extra, "F$i", fixedWidth = true) { pressKey("f$i") }
+        for (i in 1..12) keyButton(extra, "F$i", fixedWidth = true) { extraKey("f$i") }
     }
 
     private fun row(container: LinearLayout): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             container.addView(this, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ))
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
 
     private fun keyButton(
@@ -158,27 +286,29 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
         val b = Button(this).apply {
             text = label
             isAllCaps = false
-            setTextColor(getColor(R.color.text))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            setBackgroundResource(R.drawable.key_bg)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             gravity = Gravity.CENTER
-            minWidth = 0
-            minimumWidth = 0
+            minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
             stateListAnimator = null
-            setPadding(dp(12), 0, dp(12), 0)
-            // Keep focus (and the soft keyboard) on the capture pad.
+            setPadding(dp(10), 0, dp(10), 0)
             isFocusable = false
             setOnClickListener { v ->
-                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                if (Prefs.vibrate) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 onClick(v)
             }
         }
-        val lp = if (fixedWidth) LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(46))
-        else LinearLayout.LayoutParams(0, dp(46), 1f)
-        lp.setMargins(dp(3), dp(3), dp(3), dp(3))
+        val lp = if (fixedWidth) LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40))
+        else LinearLayout.LayoutParams(0, dp(40), 1f)
+        lp.setMargins(dp(2), dp(2), dp(2), dp(2))
         parent.addView(b, lp)
+        allButtons += b
         return b
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    companion object {
+        /** Opens the keyboard without a connection (used for screenshots and trying the layout). */
+        const val EXTRA_DEMO = "demo"
+    }
 }

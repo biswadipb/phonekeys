@@ -24,6 +24,10 @@ object WifiTransport : Transport {
     @Volatile private var socket: Socket? = null
     @Volatile private var writer: BufferedWriter? = null
 
+    /** Operating system the receiver reported ("mac", "windows", "linux"), if any. */
+    @Volatile var serverOs: String? = null
+        private set
+
     override val isConnected: Boolean get() = socket?.isConnected == true && socket?.isClosed == false
 
     fun connect(host: String, port: Int, pin: String, callback: (Throwable?) -> Unit) {
@@ -42,11 +46,12 @@ object WifiTransport : Transport {
                 w.flush()
 
                 val reply = r.readLine()?.let { JSONObject(it) }
-                    ?: throw IOException("The Mac closed the connection")
+                    ?: throw IOException("The computer closed the connection")
                 if (!reply.optBoolean("ok")) {
                     s.close()
                     throw IOException(reply.optString("error", "Wrong PIN"))
                 }
+                serverOs = reply.optString("os").ifBlank { null }
                 s.soTimeout = 0
                 socket = s
                 writer = w

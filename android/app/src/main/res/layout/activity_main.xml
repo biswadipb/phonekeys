@@ -23,7 +23,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Use this phone as a keyboard for your Mac.\nWi‑Fi: run phonekeys-server on the Mac, then connect."
+            android:text="Use this phone as a keyboard for your Mac, Windows or Linux computer.\nWi‑Fi: start the PhoneKeys receiver on the computer, then connect."
             android:textColor="@color/muted"
             android:textSize="14sp" />
 
@@ -31,7 +31,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
-            android:text="MACS ON THIS WI‑FI"
+            android:text="COMPUTERS ON THIS WI‑FI"
             android:textColor="@color/muted"
             android:textSize="12sp"
             android:letterSpacing="0.1" />
@@ -67,7 +67,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:background="@drawable/field_bg"
-            android:hint="Mac IP address (e.g. 192.168.1.20)"
+            android:hint="Computer IP address (e.g. 192.168.1.20)"
             android:inputType="textUri"
             android:textColor="@color/text"
             android:textColorHint="@color/muted" />
@@ -90,7 +90,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:background="@drawable/field_bg"
-            android:hint="6‑digit PIN shown on the Mac"
+            android:hint="PIN shown on the computer"
             android:inputType="numberPassword"
             android:maxLength="6"
             android:textColor="@color/text"
@@ -114,6 +114,17 @@
             android:layout_marginTop="10dp"
             android:background="@drawable/key_bg"
             android:text="Connect over Bluetooth instead"
+            android:textAllCaps="false"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/open_settings"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/key_bg"
+            android:text="⚙  Keyboard settings &amp; themes"
             android:textAllCaps="false"
             android:textColor="@color/text"
             android:textSize="16sp" />

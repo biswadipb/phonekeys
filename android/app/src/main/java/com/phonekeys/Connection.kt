@@ -24,6 +24,7 @@ object Connection {
     fun connect(host: String, port: Int, pin: String, name: String, callback: (Throwable?) -> Unit) {
         WifiTransport.connect(host, port, pin) { error ->
             if (error == null) {
+                WifiTransport.serverOs?.let { Prefs.computerOs = it }
                 active = WifiTransport
                 serverName = name.ifBlank { host }
             }

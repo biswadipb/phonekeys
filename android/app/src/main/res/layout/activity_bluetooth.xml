@@ -34,7 +34,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Your phone becomes a Bluetooth keyboard. Nothing to install on the Mac. US keyboard layout; emoji need Wi‑Fi."
+            android:text="Your phone becomes a Bluetooth keyboard for any Mac, Windows or Linux computer. Nothing to install. US keyboard layout; emoji need Wi‑Fi."
             android:textColor="@color/muted"
             android:textSize="14sp" />
 
@@ -53,7 +53,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
             android:letterSpacing="0.1"
-            android:text="PAIRED DEVICES — TAP YOUR MAC"
+            android:text="PAIRED DEVICES — TAP YOUR COMPUTER"
             android:textColor="@color/muted"
             android:textSize="12sp" />
 
@@ -70,7 +70,7 @@
             android:layout_height="56dp"
             android:layout_marginTop="20dp"
             android:backgroundTint="@color/accent"
-            android:text="Pair a new Mac"
+            android:text="Pair a new computer"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="17sp" />
@@ -79,7 +79,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="First time: tap “Pair a new Mac”, then on the Mac open System Settings → Bluetooth and click Connect next to this phone.\n\nAlready paired this phone with the Mac before? Remove it on both devices first (“Forget This Device”), then pair again so the Mac sees it as a keyboard.\n\nIf the Mac shows “Keyboard Setup Assistant”, pick ANSI or just close it."
+            android:text="First time: tap “Pair a new computer”, then on the Mac open System Settings → Bluetooth and click Connect next to this phone.\n\nAlready paired this phone with the computer before? Remove it on both devices first (“Forget This Device”), then pair again so the Mac sees it as a keyboard.\n\nOn a Mac, if “Keyboard Setup Assistant” appears, pick ANSI or close it."
             android:textColor="@color/muted"
             android:textSize="13sp" />
     </LinearLayout>

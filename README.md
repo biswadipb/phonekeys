@@ -1,83 +1,113 @@
-# PhoneKeys: use your Android phone as a keyboard for your Mac
-
-Two parts:
+# PhoneKeys: use your Android phone as a keyboard for your Mac, Windows or Linux computer
 
 | Part | Folder | What it does |
 |---|---|---|
-| Mac receiver | `mac/` | Needed for Wi‑Fi mode only. A small command‑line program. It waits for the phone on your Wi‑Fi and types whatever the phone sends. |
-| Android app | `android/` | Uses your phone's normal keyboard (Gboard, Samsung, SwiftKey…) and sends each keystroke to the Mac. |
+| Android app | `android/` | Type with PhoneKeys' own full‑screen keyboard, or with your phone's normal keyboard app. |
+| Mac receiver | `mac/` | Wi‑Fi mode on macOS. A small native program. |
+| Windows / Linux receiver | `pc/` | Wi‑Fi mode on Windows and Linux (also runs on macOS). Python. |
 
-Two ways to connect:
+## Screenshots
+
+| Full‑screen QWERTY + suggestions | Glide typing (Ocean theme) | Settings |
+|---|---|---|
+| <img src="screenshots/07-glide-result.png" width="240"> | <img src="screenshots/08-ocean-glide-trail.png" width="240"> | <img src="screenshots/02-settings.png" width="240"> |
+| **Light theme, key popup** | **Borderless dark** | **Phone keyboard mode** |
+| <img src="screenshots/09-light-popup.png" width="240"> | <img src="screenshots/13-borderless-dark-keyboard.png" width="240"> | <img src="screenshots/14-phone-keyboard-mode.png" width="240"> |
+
+## Two ways to connect
 
 | | Wi‑Fi | Bluetooth |
 |---|---|---|
-| Mac software | `phonekeys-server` must be running | None: the phone pairs as a normal Bluetooth keyboard |
+| Computer software | The receiver must be running | None: the phone pairs as a normal Bluetooth keyboard |
+| Works with | Mac, Windows, Linux (X11) | Mac, Windows, Linux (including Wayland) |
 | Emoji, accents, other scripts | ✅ | ❌ (US keyboard layout only) |
 | Android version | 8.0+ | 9.0+, and the phone maker must allow Bluetooth keyboard mode |
 | Security | 6‑digit PIN each session | Standard Bluetooth pairing |
 
-## 1. Mac: run the receiver
+## Typing modes
+
+Switch any time with the button at the top of the keyboard screen.
+
+- **Full‑screen QWERTY** (default): PhoneKeys' built‑in keyboard.
+  - Glide typing: slide across the letters to type a word.
+  - Suggestion strip and autocorrect. Backspace right after a correction undoes it, and the app learns that word.
+  - Auto‑capitalisation and double‑space for ". ".
+  - Symbols pages, a key preview popup, and shift / caps lock (double‑tap shift).
+  - Adjustable height (28–80% of the screen) and a full‑screen option that hides the status and navigation bars.
+  - 10+ themes: Dark, Light, Borderless dark/light, Midnight blue, Ocean, Sunset, Forest, Blossom, Terminal, plus wallpaper colours on Android 12+.
+- **Phone keyboard**: type with Gboard, Samsung Keyboard, SwiftKey or whatever you have installed. Its predictions and autocorrect are off by default so each key arrives instantly. Turn them on in Settings.
+
+Above either keyboard are shortcut rows: modifiers (⌘ ⌥ ⌃ ⇧ on a Mac; Ctrl, Alt, Shift and Win/Super on a PC), arrows, esc, tab, Copy/Paste/Undo, app switcher, and F1 to F12. Tap a modifier, then a key; long‑press a modifier to keep it held down.
+
+All of this is in **⚙ Settings**, together with the computer type, vibration and sound, the number row, and a **Try the keyboard** button that works without a connection.
+
+## 1. Start the receiver (Wi‑Fi mode)
+
+### Mac
 
 ```bash
 cd mac
-swiftc -O PhoneKeysServer.swift -o phonekeys-server   # only needed if you change the code
+swiftc -O PhoneKeysServer.swift -o phonekeys-server   # first time, or after changing the code
 ./phonekeys-server
 ```
 
-The first time, macOS needs to let it send keystrokes:
-**System Settings → Privacy & Security → Accessibility**, then turn on **Terminal** (or iTerm, or whichever app you ran it from). Restart `phonekeys-server` after that.
+Give it permission to type: **System Settings → Privacy & Security → Accessibility**, then turn on **Terminal** (or whichever app you ran it from). Restart `phonekeys-server` afterwards. If macOS asks about incoming network connections, click **Allow**.
 
-If macOS asks whether to accept incoming network connections, click **Allow**.
+### Windows
 
-It prints the Mac's name, IP address, port (5050) and the **PIN**.
+1. Install Python 3 from https://www.python.org/downloads/ and tick **"Add python.exe to PATH"** during setup.
+2. Double‑click `pc\start-windows.bat`. The first run installs what it needs into `pc\.venv`.
+3. When Windows Firewall asks, allow access on **Private networks**.
 
-## 2. Android: build and install the app
+PhoneKeys can't type into windows that are running as administrator unless the receiver also runs as administrator.
 
-1. Install [Android Studio](https://developer.android.com/studio).
-2. **File → Open** and choose the `android` folder. Let Gradle sync; it downloads what it needs.
-3. On the phone, turn on **Developer options → USB debugging**. Plug in the phone and click **Run ▶**.
-   (Or use **Build → Build APK(s)**, then copy `app/build/outputs/apk/debug/app-debug.apk` to the phone.)
+### Linux
 
-Needs Android 8.0 or newer.
+```bash
+cd pc
+./start-linux.sh
+```
 
-## 3. Use it
+Needs Python 3 with `venv` (on Debian/Ubuntu: `sudo apt install python3-venv`). Typing into other apps works in **X11** sessions. On **Wayland**, apps can't inject keystrokes, so either pick an "on Xorg" session at the login screen or use **Bluetooth mode**, which works everywhere.
 
-1. Phone and Mac on the **same Wi‑Fi**.
-2. Open **PhoneKeys**. Your Mac shows up under "Macs on this Wi‑Fi". Tap it, or type the IP address.
-3. Enter the PIN and tap **Connect**.
-4. Type. Everything goes to whichever Mac app is in front.
+Each receiver prints the computer's name, IP address, port (5050) and a **PIN**.
 
-Extras on the keyboard screen:
-- **⌘ ⌥ ⌃ ⇧**: tap one, then a key, to send a combination (for example ⌘ then `c` = copy). Long‑press a modifier to keep it held down.
-- **esc, tab, arrows, ⌫, ⏎**
-- A scrolling row with Copy, Paste, Undo, Select all, Spotlight (⌘Space), App switch (⌘Tab), Close, New tab, Home/End, Page Up/Down, Forward delete, and F1 to F12.
-- Emoji and non‑English characters are typed as Unicode (Wi‑Fi only).
+Receiver options (`pc/`): `--port 6000`, `--cmd-as super` (make the app's ⌘ key the Windows/Super key instead of Ctrl), `--name "Desk PC"`, `--dry-run` (print instead of typing).
 
-## Bluetooth mode
+## 2. Install the Android app
 
-No Mac receiver needed.
+Install `PhoneKeys.apk` on the phone, or build it yourself:
 
-1. In PhoneKeys, tap **Connect over Bluetooth instead** and allow the "Nearby devices" permission.
-2. **First time only:** tap **Pair a new Mac**, allow the phone to be visible, then on the Mac open **System Settings → Bluetooth**, find your phone under *Nearby Devices* and click **Connect**. Confirm the code on both devices.
-   - If the phone was already paired with this Mac before, remove it on both sides first ("Forget This Device"), then pair again with PhoneKeys open, so the Mac learns it's a keyboard.
-   - If the Mac shows *Keyboard Setup Assistant*, choose ANSI or just close it.
-3. After that, open the Bluetooth screen and tap your Mac in the paired list. The keyboard screen opens when it connects.
+1. Install [Android Studio](https://developer.android.com/studio) and open the `android` folder.
+2. Plug in the phone with **USB debugging** on and click **Run ▶**, or use **Build → Build APK(s)**.
 
-If the screen says the phone "doesn't allow apps to act as a Bluetooth keyboard", the manufacturer has turned off Android's keyboard profile. Use Wi‑Fi instead.
+## 3. Connect
+
+**Wi‑Fi:** phone and computer on the same network. Open PhoneKeys; your computer appears under "Computers on this Wi‑Fi" (or type its IP address). Enter the PIN and tap **Connect**.
+
+**Bluetooth:** tap **Connect over Bluetooth instead** and allow "Nearby devices".
+1. **First time:** tap **Pair a new computer**, then pair from the computer's Bluetooth settings (Mac: System Settings → Bluetooth; Windows: Settings → Bluetooth & devices → Add device; Linux: Settings → Bluetooth).
+   - If the phone was paired with that computer before, remove it on both sides first, then pair again with PhoneKeys open, so the computer learns it's a keyboard.
+   - On a Mac, if *Keyboard Setup Assistant* appears, choose ANSI or close it.
+2. After that, tap the computer in the paired list.
+3. In **Settings → Computer**, pick Mac, Windows or Linux so the modifier keys and shortcuts match. Over Wi‑Fi this is detected automatically.
+
+If the Bluetooth screen says the phone "doesn't allow apps to act as a Bluetooth keyboard", the manufacturer has turned off Android's keyboard profile. Use Wi‑Fi instead.
 
 ## Troubleshooting
 
-- **The Mac doesn't appear in the list**: type its IP address by hand (the receiver prints it). Some guest or office networks block discovery or device‑to‑device traffic.
-- **It connects but nothing gets typed**: Accessibility permission is missing (see step 1). Restart the receiver after you grant it.
-- **Words appear only after pressing space**: your keyboard app is holding text back for predictions. PhoneKeys asks keyboards to turn this off, but some ignore it. Try Gboard.
-- **Different port**: `PHONEKEYS_PORT=6000 ./phonekeys-server`, then enter 6000 in the app.
+- **The computer doesn't appear in the list**: type its IP address by hand (the receiver prints it). Guest and office networks often block discovery. On Windows/Linux, install `zeroconf` (the start scripts do this) for automatic discovery.
+- **It connects but nothing gets typed**: on a Mac, the Accessibility permission is missing (restart the receiver after granting it). On Linux, you're probably on Wayland (see above).
+- **Words only appear after pressing space** (phone‑keyboard mode): your keyboard app is holding text back for predictions. Turn off "Phone keyboard: predictions & autocorrect" in Settings, or use the built‑in QWERTY mode.
+- **Wrong PIN**: the receiver was restarted and has a new PIN.
 
 ## Protocol (if you want to extend it)
 
 TCP, one JSON object per line:
 
 ```json
-{"type":"auth","pin":"123456"}          // first message; the server replies {"type":"auth","ok":true}
+{"type":"auth","pin":"123456"}            // first; reply {"type":"auth","ok":true,"os":"mac|windows|linux"}
 {"type":"text","text":"Hello 👋"}
-{"type":"key","key":"c","mods":["cmd"]} // key = a character or return/tab/escape/backspace/left/…/f12
+{"type":"key","key":"c","mods":["cmd"]}   // key = a character, or return/tab/escape/backspace/left/…/f12/super
+                                          // mods: cmd, ctrl, alt, shift, super
 ```

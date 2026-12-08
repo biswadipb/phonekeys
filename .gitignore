@@ -13,3 +13,7 @@ android/local.properties
 android/.idea/
 *.iml
 .kotlin/
+
+# Python receiver
+pc/.venv/
+__pycache__/

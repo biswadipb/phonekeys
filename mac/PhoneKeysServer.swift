@@ -33,7 +33,7 @@ if !AXIsProcessTrustedWithOptions(axOptions) {
 // MARK: - Key mapping (US ANSI virtual key codes)
 
 let namedKeys: [String: CGKeyCode] = [
-    "return": 36, "enter": 76, "tab": 48, "space": 49, "backspace": 51, "escape": 53,
+    "return": 36, "enter": 76, "super": 55, "tab": 48, "space": 49, "backspace": 51, "escape": 53,
     "forwarddelete": 117, "home": 115, "end": 119, "pageup": 116, "pagedown": 121,
     "left": 123, "right": 124, "down": 125, "up": 126,
     "f1": 122, "f2": 120, "f3": 99, "f4": 118, "f5": 96, "f6": 97,
@@ -68,7 +68,7 @@ func flags(from mods: [String]) -> CGEventFlags {
     var f: CGEventFlags = []
     for m in mods {
         switch m {
-        case "cmd": f.insert(.maskCommand)
+        case "cmd", "super", "win": f.insert(.maskCommand)
         case "shift": f.insert(.maskShift)
         case "alt", "option": f.insert(.maskAlternate)
         case "ctrl": f.insert(.maskControl)
@@ -172,7 +172,7 @@ final class Client {
             guard type == "auth" else { return }
             if (obj["pin"] as? String) == pin {
                 authed = true
-                send(["type": "auth", "ok": true])
+                send(["type": "auth", "ok": true, "os": "mac"])
                 print("✅ Connected: \(name)")
             } else {
                 print("❌ Wrong PIN from \(name)")
