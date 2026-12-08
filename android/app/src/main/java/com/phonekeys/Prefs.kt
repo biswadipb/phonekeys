@@ -7,6 +7,8 @@ import android.content.SharedPreferences
 object Prefs {
     const val MODE_PHONE = "phone"
     const val MODE_QWERTY = "qwerty"
+    /** Landscape, full laptop layout (MacBook or PC). */
+    const val MODE_LAPTOP = "laptop"
 
     private lateinit var sp: SharedPreferences
 
@@ -66,6 +68,22 @@ object Prefs {
     var macRows: Boolean
         get() = bool("mac_rows", true)
         set(v) = setBool("mac_rows", v)
+    var rgbMode: String
+        get() = sp.getString("rgb_mode", RgbLighting.OFF) ?: RgbLighting.OFF
+        set(v) = sp.edit().putString("rgb_mode", v).apply()
+    var rgbColor: Int
+        get() = sp.getInt("rgb_color", RgbLighting.colors[4])
+        set(v) = sp.edit().putInt("rgb_color", v).apply()
+    /** 1 (slow) … 5 (fast). */
+    var rgbSpeed: Int
+        get() = sp.getInt("rgb_speed", 3)
+        set(v) = sp.edit().putInt("rgb_speed", v).apply()
+    var rgbLabels: Boolean
+        get() = bool("rgb_labels", true)
+        set(v) = setBool("rgb_labels", v)
+    var keepScreenOn: Boolean
+        get() = bool("keep_screen_on", true)
+        set(v) = setBool("keep_screen_on", v)
     var hideSystemBars: Boolean
         get() = bool("immersive", true)
         set(v) = setBool("immersive", v)

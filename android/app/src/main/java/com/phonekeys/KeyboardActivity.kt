@@ -2,6 +2,9 @@ package com.phonekeys
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.widget.PopupMenu
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
@@ -29,6 +32,9 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
     private lateinit var root: LinearLayout
     private lateinit var capture: KeyCaptureView
     private lateinit var qwerty: QwertyKeyboardView
+    private lateinit var laptop: LaptopKeyboardView
+    private lateinit var echo: TextView
+    private val echoText = StringBuilder()
     private lateinit var keysContainer: LinearLayout
     private lateinit var title: TextView
     private lateinit var modeButton: Button
@@ -53,6 +59,21 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
         capture = findViewById(R.id.capture)
         capture.listener = this
         qwerty = findViewById(R.id.qwerty)
+        qwerty.drawBackground = false
+        laptop = findViewById(R.id.laptop)
+        laptop.drawBackground = false
+        echo = findViewById(R.id.echo)
+        laptop.output = object : LaptopKeyboardView.Output {
+            override fun text(s: String) {
+                Connection.sendText(s)
+                showEcho(s)
+            }
+            override fun key(name: String, mods: List<String>) {
+                Connection.sendKey(name, mods)
+                if (mods.isEmpty() && name == "backspace") showEcho(null)
+                else if (mods.isEmpty() && name == "return") showEcho("⏎ ")
+            }
+        }
         keysContainer = findViewById(R.id.keys)
         modeButton = findViewById(R.id.mode)
 
@@ -60,9 +81,21 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
         disconnect.setOnClickListener { Connection.disconnect(); finish() }
         val settings = findViewById<Button>(R.id.settings)
         settings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
-        modeButton.setOnClickListener {
-            Prefs.typingMode = if (Prefs.typingMode == Prefs.MODE_QWERTY) Prefs.MODE_PHONE else Prefs.MODE_QWERTY
-            applyMode()
+        modeButton.setOnClickListener { v ->
+            val menu = PopupMenu(this, v)
+            menu.menu.add(0, 1, 0, "▦  Full‑screen QWERTY")
+            menu.menu.add(0, 2, 1, "▭  Laptop (landscape)")
+            menu.menu.add(0, 3, 2, "▯  Phone keyboard")
+            menu.setOnMenuItemClickListener {
+                Prefs.typingMode = when (it.itemId) {
+                    1 -> Prefs.MODE_QWERTY
+                    2 -> Prefs.MODE_LAPTOP
+                    else -> Prefs.MODE_PHONE
+                }
+                applyMode()
+                true
+            }
+            menu.show()
         }
         allButtons += listOf(disconnect, settings, modeButton)
 
@@ -88,6 +121,7 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
 
     override fun onResume() {
         super.onResume()
+        ScreenOn.apply(this)
         if (!Connection.isConnected && !intent.getBooleanExtra(EXTRA_DEMO, false)) { finish(); return }
         // Settings may have changed while we were away.
         if (builtForOs != Prefs.computerOs) {
@@ -96,6 +130,7 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
             buildKeys(keysContainer)
         }
         qwerty.reloadSettings()
+        laptop.reloadSettings()
         applyTheme()
         applyMode()
     }
@@ -114,12 +149,28 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
     // --- Modes ---
 
     private fun applyMode() {
-        val qwertyMode = Prefs.typingMode == Prefs.MODE_QWERTY
+        val mode = Prefs.typingMode
+        val qwertyMode = mode == Prefs.MODE_QWERTY
+        val laptopMode = mode == Prefs.MODE_LAPTOP
         val imm = getSystemService(InputMethodManager::class.java)
-        modeButton.text = if (qwertyMode) "📱 Phone kb" else "⌨️ QWERTY"
-        keysContainer.visibility = if (Prefs.macRows) View.VISIBLE else View.GONE
+        modeButton.text = when (mode) {
+            Prefs.MODE_LAPTOP -> "▭ Laptop ▾"
+            Prefs.MODE_PHONE -> "▯ Phone ▾"
+            else -> "▦ QWERTY ▾"
+        }
+        keysContainer.visibility = if (Prefs.macRows && !laptopMode) View.VISIBLE else View.GONE
+        capture.visibility = if (laptopMode) View.GONE else View.VISIBLE
+        laptop.visibility = if (laptopMode) View.VISIBLE else View.GONE
+        echo.visibility = if (laptopMode) View.VISIBLE else View.GONE
+        requestedOrientation = if (laptopMode) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
-        if (qwertyMode) {
+        if (laptopMode) {
+            imm.hideSoftInputFromWindow(capture.windowToken, 0)
+            capture.imeEnabled = false
+            qwerty.visibility = View.GONE
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        } else if (qwertyMode) {
             capture.imeEnabled = false
             imm.hideSoftInputFromWindow(capture.windowToken, 0)
             capture.clearFocus()
@@ -138,6 +189,19 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
         applySystemBars()
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (Prefs.typingMode == Prefs.MODE_QWERTY) sizeKeyboard()
+    }
+
+    /** Last few characters typed in laptop mode, shown in the top bar. null = backspace. */
+    private fun showEcho(s: String?) {
+        if (s == null) { if (echoText.isNotEmpty()) echoText.setLength(echoText.length - 1) }
+        else echoText.append(s.replace('\n', '⏎'))
+        if (echoText.length > 60) echoText.delete(0, echoText.length - 60)
+        echo.text = echoText
+    }
+
     /** Built‑in keyboard height = chosen percentage of the screen. */
     private fun sizeKeyboard() {
         val screenH = resources.displayMetrics.heightPixels
@@ -147,7 +211,7 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
     }
 
     private fun applySystemBars() {
-        val hide = Prefs.typingMode == Prefs.MODE_QWERTY && Prefs.hideSystemBars
+        val hide = Prefs.typingMode != Prefs.MODE_PHONE && Prefs.hideSystemBars
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val c = window.insetsController ?: return
             if (hide) {
@@ -169,6 +233,7 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
         window.statusBarColor = t.background.first()
         window.navigationBarColor = t.background.last()
         title.setTextColor(t.keyText)
+        echo.setTextColor(t.keyText)
         capture.background = GradientDrawable().apply {
             cornerRadius = 16 * resources.displayMetrics.density
             setColor((t.keyText and 0x00FFFFFF) or 0x14000000)
@@ -179,6 +244,7 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
             b.setTextColor(t.buttonTextColors())
         }
         qwerty.theme = t
+        laptop.theme = t
     }
 
     // --- KeyCaptureView.Listener (phone keyboard mode) and engine output ---

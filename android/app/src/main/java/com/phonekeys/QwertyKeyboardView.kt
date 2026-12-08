@@ -47,6 +47,9 @@ class QwertyKeyboardView @JvmOverloads constructor(
     /** In the settings preview the keyboard is drawn but doesn't type. */
     var previewOnly = false
 
+    /** False when the screen behind already paints the theme (one continuous background). */
+    var drawBackground = true
+
     var theme: KeyboardTheme = KeyboardTheme.current(context)
         set(v) { field = v; invalidate() }
 
@@ -101,7 +104,21 @@ class QwertyKeyboardView @JvmOverloads constructor(
 
     // ---------- layout ----------
 
+    private var rgbMode = Prefs.rgbMode
+    private var rgbColor = Prefs.rgbColor
+    private var rgbSpeed = Prefs.rgbSpeed
+    private var frameTime = 0L
+    private val pressTimes = HashMap<Key, Long>()
+
+    private fun loadRgb() { rgbMode = Prefs.rgbMode; rgbColor = Prefs.rgbColor; rgbSpeed = Prefs.rgbSpeed }
+
+    private fun light(k: Key): Int =
+        if (rgbMode == RgbLighting.OFF || width == 0) 0
+        else RgbLighting.color(rgbMode, rgbColor, rgbSpeed, k.rect.centerX() / width,
+            k.rect.centerY() / height, frameTime, pressTimes[k] ?: 0L)
+
     fun reloadSettings() {
+        loadRgb()
         theme = KeyboardTheme.current(context)
         buildRows()
         layoutKeys()
@@ -184,13 +201,18 @@ class QwertyKeyboardView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         val t = theme
-        val bg = t.backgroundDrawable()
-        bg.setBounds(0, 0, width, height)
-        bg.draw(canvas)
+        if (drawBackground) {
+            val bg = t.backgroundDrawable()
+            bg.setBounds(0, 0, width, height)
+            bg.draw(canvas)
+        }
 
         drawStrip(canvas, t)
 
+        frameTime = android.os.SystemClock.uptimeMillis()
+        pressedKey?.let { pressTimes[it] = frameTime }
         for (row in rows) for (k in row) drawKey(canvas, k, t)
+        if (RgbLighting.isAnimated(rgbMode)) postInvalidateOnAnimation()
 
         if (gliding && Prefs.glideTrail && glidePoints.size > 1) {
             trailPaint.color = t.trail
@@ -205,8 +227,10 @@ class QwertyKeyboardView @JvmOverloads constructor(
 
     private fun drawStrip(canvas: Canvas, t: KeyboardTheme) {
         if (stripHeight <= 0) return
-        keyPaint.color = t.strip
-        canvas.drawRect(0f, 0f, width.toFloat(), stripHeight, keyPaint)
+        if (drawBackground) {
+            keyPaint.color = t.strip
+            canvas.drawRect(0f, 0f, width.toFloat(), stripHeight, keyPaint)
+        }
         stripPaint.textSize = 17f * density
         // Order: [left alt] [best] [right alt], like most phone keyboards.
         val order = listOf(1, 0, 2)
@@ -253,6 +277,8 @@ class QwertyKeyboardView @JvmOverloads constructor(
             canvas.drawRoundRect(k.rect.left + k.rect.width() * 0.1f, k.rect.centerY() - 1.5f * density,
                 k.rect.right - k.rect.width() * 0.1f, k.rect.centerY() + 1.5f * density, radius, radius, keyPaint)
         }
+        val lit = light(k)
+        RgbLighting.drawKeyLight(canvas, k.rect, radius, lit, density)
 
         val label = when (k.kind) {
             Kind.CHAR -> if (page == Page.LETTERS && (shift || capsLock)) k.label.uppercase() else k.label
@@ -262,8 +288,8 @@ class QwertyKeyboardView @JvmOverloads constructor(
         }
         textPaint.color = when {
             k.kind == Kind.ENTER || active -> t.accentText
-            special -> t.specialKeyText
-            else -> t.keyText
+            special -> RgbLighting.labelColor(lit, t.specialKeyText)
+            else -> RgbLighting.labelColor(lit, t.keyText)
         }
         val base = textPaint.textSize
         textPaint.typeface = Typeface.DEFAULT

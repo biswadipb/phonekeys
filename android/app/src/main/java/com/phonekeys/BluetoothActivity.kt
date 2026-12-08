@@ -54,6 +54,8 @@ class BluetoothActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        ScreenOn.apply(this)
+        Themer.apply(this, findViewById(android.R.id.content))
         keyboardOpen = false
         if (hasPermissions() && adapter?.isEnabled == true) renderDevices()
     }
@@ -136,7 +138,7 @@ class BluetoothActivity : Activity() {
         if (bonded.isEmpty()) {
             devicesList.addView(TextView(this).apply {
                 text = "No paired devices yet. Tap “Pair a new Mac”."
-                setTextColor(getColor(R.color.muted))
+                setTextColor(KeyboardTheme.current(context).muted)
             })
             return
         }
@@ -144,11 +146,14 @@ class BluetoothActivity : Activity() {
         for (d in bonded) {
             val isComputer = d.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER
             val item = TextView(this).apply {
-                text = (if (isComputer) "💻  " else "📱  ") + (d.name ?: d.address) +
+                text = (if (isComputer) "▭  " else "▯  ") + (d.name ?: d.address) +
                     if (d.address == current) "   • connected" else ""
-                setTextColor(getColor(if (d.address == current) R.color.accent else R.color.text))
+                val t = KeyboardTheme.current(context)
+                setTextColor(if (d.address == current) t.accent else t.keyText)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                setBackgroundResource(R.drawable.field_bg)
+                val p = (14 * resources.displayMetrics.density).toInt()
+                background = t.rounded(t.surface, 12f, context)
+                setPadding(p, p, p, p)
                 alpha = if (isComputer) 1f else 0.7f
                 setOnClickListener {
                     if (d.address == current) {

@@ -26,6 +26,18 @@
             android:textSize="15sp"
             android:textStyle="bold" />
 
+        <TextView
+            android:id="@+id/echo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.4"
+            android:ellipsize="start"
+            android:gravity="end"
+            android:maxLines="1"
+            android:paddingEnd="10dp"
+            android:textSize="16sp"
+            android:visibility="gone" />
+
         <Button
             android:id="@+id/mode"
             android:layout_width="wrap_content"
@@ -48,7 +60,7 @@
             android:minHeight="0dp"
             android:padding="0dp"
             android:stateListAnimator="@null"
-            android:text="⚙"
+            android:text="⚙︎"
             android:textSize="17sp" />
 
         <Button
@@ -80,6 +92,13 @@
         android:orientation="vertical"
         android:paddingStart="4dp"
         android:paddingEnd="4dp" />
+
+    <com.phonekeys.LaptopKeyboardView
+        android:id="@+id/laptop"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone" />
 
     <com.phonekeys.QwertyKeyboardView
         android:id="@+id/qwerty"

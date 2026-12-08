@@ -25,6 +25,33 @@ import android.widget.Toast
 class SettingsActivity : Activity() {
 
     private lateinit var preview: QwertyKeyboardView
+    private lateinit var laptopPreview: LaptopKeyboardView
+    private val rgbChips = LinkedHashMap<String, TextView>()
+    private val rgbDots = LinkedHashMap<Int, View>()
+    private lateinit var rgbColorRow: LinearLayout
+    private lateinit var rgbSpeedLabel: TextView
+    private lateinit var rgbSpeedBar: SeekBar
+
+    private fun refreshRgb() {
+        if (rgbChips.isEmpty()) return
+        val t = KeyboardTheme.current(this)
+        val mode = Prefs.rgbMode
+        for ((id, chip) in rgbChips) {
+            chip.background = t.rounded(if (id == mode) t.accent else t.surface, 18f, this)
+            chip.setTextColor(if (id == mode) t.accentText else t.keyText)
+        }
+        for ((c, dot) in rgbDots) dot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(c)
+            if (c == Prefs.rgbColor) setStroke(px(3), t.keyText) else setStroke(px(1), t.muted)
+        }
+        val usesColor = mode == RgbLighting.STATIC || mode == RgbLighting.BREATHING || mode == RgbLighting.REACTIVE
+        rgbColorRow.visibility = if (usesColor) View.VISIBLE else View.GONE
+        val animated = RgbLighting.isAnimated(mode)
+        rgbSpeedLabel.visibility = if (animated) View.VISIBLE else View.GONE
+        rgbSpeedBar.visibility = if (animated) View.VISIBLE else View.GONE
+    }
+    private lateinit var outer: LinearLayout
     private lateinit var list: LinearLayout
     private val modeCards = mutableMapOf<String, LinearLayout>()
     private val themeCards = mutableMapOf<String, View>()
@@ -35,7 +62,7 @@ class SettingsActivity : Activity() {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
 
-        val outer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        outer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this)
         list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -46,6 +73,9 @@ class SettingsActivity : Activity() {
 
         preview = QwertyKeyboardView(this).apply { previewOnly = true }
         outer.addView(preview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, previewHeight()))
+        laptopPreview = LaptopKeyboardView(this).apply { previewOnly = true }
+        outer.addView(laptopPreview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+            (resources.displayMetrics.widthPixels * 0.42f).toInt()))
         setContentView(outer)
         outer.padForSystemBars()
 
@@ -69,18 +99,21 @@ class SettingsActivity : Activity() {
         // Typing mode
         section("TYPING MODE")
         val modes = LinearLayout(this)
-        modes.addView(modeCard(Prefs.MODE_QWERTY, "⌨️", "Full‑screen QWERTY",
+        modes.addView(modeCard(Prefs.MODE_QWERTY, "▦", "Full‑screen QWERTY",
             "Built‑in keyboard with glide typing, suggestions and themes"), weighted())
         modes.addView(View(this), LinearLayout.LayoutParams(px(10), 1))
-        modes.addView(modeCard(Prefs.MODE_PHONE, "📱", "Phone keyboard",
-            "Use Gboard, Samsung or any keyboard app you have"), weighted())
+        modes.addView(modeCard(Prefs.MODE_LAPTOP, "▭", "Laptop",
+            "Landscape, full MacBook / PC layout with F‑keys and arrows"), weighted())
+        modes.addView(View(this), LinearLayout.LayoutParams(px(10), 1))
+        modes.addView(modeCard(Prefs.MODE_PHONE, "▯", "Phone keyboard",
+            "Gboard, Samsung or any keyboard app"), weighted())
         list.addView(modes, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         refreshModes()
 
         // Computer
         section("COMPUTER")
         val oses = LinearLayout(this)
-        listOf("mac" to "🍎  Mac", "windows" to "⊞  Windows", "linux" to "🐧  Linux").forEachIndexed { i, (id, label) ->
+        listOf("mac" to "⌘  Mac", "windows" to "⊞  Windows", "linux" to "❯_  Linux").forEachIndexed { i, (id, label) ->
             if (i > 0) oses.addView(View(this), LinearLayout.LayoutParams(px(8), 1))
             val b = TextView(this).apply {
                 text = label
@@ -88,7 +121,7 @@ class SettingsActivity : Activity() {
                 setTextColor(getColor(R.color.text))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 setPadding(0, px(12), 0, px(12))
-                setOnClickListener { Prefs.computerOs = id; refreshOs() }
+                setOnClickListener { Prefs.computerOs = id; refreshOs(); refreshPreview() }
             }
             osCards[id] = b
             oses.addView(b, weighted())
@@ -116,6 +149,56 @@ class SettingsActivity : Activity() {
         themeScroll.addView(themes)
         list.addView(themeScroll)
         refreshThemes()
+
+        // RGB lighting
+        section("RGB LIGHTING")
+        val fxScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val fx = LinearLayout(this)
+        for ((id, name) in RgbLighting.effects) {
+            val chip = TextView(this).apply {
+                text = name
+                setTextColor(getColor(R.color.text))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setPadding(px(16), px(10), px(16), px(10))
+                setOnClickListener { Prefs.rgbMode = id; refreshRgb(); refreshPreview() }
+            }
+            rgbChips[id] = chip
+            fx.addView(chip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = px(8) })
+        }
+        fxScroll.addView(fx)
+        list.addView(fxScroll)
+        rgbColorRow = LinearLayout(this).apply { setPadding(0, px(12), 0, px(4)) }
+        for (c in RgbLighting.colors) {
+            val dot = View(this).apply {
+                tag = Themer.SKIP
+                setOnClickListener { Prefs.rgbColor = c; refreshRgb(); refreshPreview() }
+            }
+            rgbDots[c] = dot
+            rgbColorRow.addView(dot, LinearLayout.LayoutParams(px(34), px(34)).apply { marginEnd = px(10) })
+        }
+        list.addView(rgbColorRow)
+        rgbSpeedLabel = TextView(this).apply {
+            text = "Effect speed"
+            setTextColor(getColor(R.color.muted))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setPadding(0, px(8), 0, 0)
+        }
+        list.addView(rgbSpeedLabel)
+        rgbSpeedBar = SeekBar(this).apply {
+            max = 4
+            progress = Prefs.rgbSpeed - 1
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar, p: Int, fromUser: Boolean) {
+                    Prefs.rgbSpeed = p + 1; refreshPreview()
+                }
+                override fun onStartTrackingTouch(sb: SeekBar) {}
+                override fun onStopTrackingTouch(sb: SeekBar) {}
+            })
+        }
+        list.addView(rgbSpeedBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(44)))
+        toggle("Light up key labels", "Letters glow in the light colour too", { Prefs.rgbLabels }) { Prefs.rgbLabels = it }
+        refreshRgb()
 
         // Size
         section("KEYBOARD SIZE")
@@ -169,6 +252,9 @@ class SettingsActivity : Activity() {
         toggle("Sound on keypress", null, { Prefs.sound }) { Prefs.sound = it }
         toggle("Shortcut rows", "Modifier keys, arrows, esc, Copy/Paste and F‑keys", { Prefs.macRows }) { Prefs.macRows = it }
         toggle("Full screen", "Hide the status and navigation bars while typing", { Prefs.hideSystemBars }) { Prefs.hideSystemBars = it }
+        toggle("Keep screen on", "The phone display never turns off while PhoneKeys is open", { Prefs.keepScreenOn }) {
+            Prefs.keepScreenOn = it; ScreenOn.apply(this)
+        }
 
         list.addView(Button(this).apply {
             text = "Try the keyboard (no connection needed)"
@@ -200,17 +286,29 @@ class SettingsActivity : Activity() {
         })
     }
 
-    private fun card(selected: Boolean) = GradientDrawable().apply {
-        cornerRadius = 14 * dp
-        setColor(getColor(R.color.surface))
-        setStroke(px(2), if (selected) getColor(R.color.accent) else 0x00000000)
+    private fun card(selected: Boolean): GradientDrawable {
+        val t = KeyboardTheme.current(this)
+        return t.rounded(t.surface, 14f, this, if (selected) t.accent else 0x00000000)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ScreenOn.apply(this)
+        retheme()
+    }
+
+    /** Re‑colour the whole screen in the chosen theme. */
+    private fun retheme() {
+        Themer.apply(this, outer)
+        refreshModes(); refreshOs(); refreshThemes(); refreshRgb()
+        refreshPreview()
     }
 
     private fun modeCard(mode: String, icon: String, title: String, desc: String): LinearLayout {
         val c = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(px(14), px(14), px(14), px(14))
-            setOnClickListener { Prefs.typingMode = mode; refreshModes() }
+            setOnClickListener { Prefs.typingMode = mode; refreshModes(); refreshPreview() }
         }
         c.addView(TextView(this).apply { text = icon; setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f) })
         c.addView(TextView(this).apply {
@@ -244,8 +342,7 @@ class SettingsActivity : Activity() {
             setPadding(px(6), px(6), px(6), px(8))
             setOnClickListener {
                 Prefs.themeId = t.id
-                refreshThemes()
-                refreshPreview()
+                retheme()
             }
         }
         c.addView(ThemeSwatch(this, t), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(70)))
@@ -291,6 +388,10 @@ class SettingsActivity : Activity() {
     }
 
     private fun refreshPreview() {
+        val laptopMode = Prefs.typingMode == Prefs.MODE_LAPTOP
+        preview.visibility = if (laptopMode) View.GONE else View.VISIBLE
+        laptopPreview.visibility = if (laptopMode) View.VISIBLE else View.GONE
+        laptopPreview.reloadSettings()
         preview.reloadSettings()
         preview.showSampleSuggestions(listOf("keyboard", "keyboards", "key"))
     }

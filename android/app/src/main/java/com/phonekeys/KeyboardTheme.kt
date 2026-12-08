@@ -30,6 +30,20 @@ data class KeyboardTheme(
 ) {
     val isDark: Boolean get() = luminance(background.first()) < 0.5
 
+    /** Colour for cards, text fields and list items on the app's own screens. */
+    val surface: Int get() =
+        if ((key ushr 24) >= 0xC0) key else (keyText and 0x00FFFFFF) or 0x1F000000
+
+    /** Secondary text. */
+    val muted: Int get() = (keyText and 0x00FFFFFF) or 0xA6000000.toInt()
+
+    fun rounded(color: Int, radiusDp: Float, context: Context, stroke: Int = 0): GradientDrawable =
+        GradientDrawable().apply {
+            cornerRadius = radiusDp * context.resources.displayMetrics.density
+            setColor(color)
+            if (stroke != 0) setStroke((2 * context.resources.displayMetrics.density).toInt(), stroke)
+        }
+
     fun backgroundDrawable(): Drawable =
         if (background.size == 1) GradientDrawable().apply { setColor(background[0]) }
         else GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, background)

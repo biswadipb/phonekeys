@@ -68,6 +68,13 @@ class MainActivity : Activity() {
         startDiscovery()
     }
 
+    override fun onResume() {
+        super.onResume()
+        ScreenOn.apply(this)
+        Themer.apply(this, findViewById(android.R.id.content))
+        renderDevices()
+    }
+
     override fun onStop() {
         super.onStop()
         stopDiscovery()
@@ -182,10 +189,13 @@ class MainActivity : Activity() {
         val currentHost = hostField.text.toString()
         for (mac in found.values) {
             val item = TextView(this).apply {
-                text = "💻  ${mac.name}\n      ${mac.host}:${mac.port}"
-                setTextColor(getColor(R.color.text))
+                text = "▭  ${mac.name}\n      ${mac.host}:${mac.port}"
+                val t = KeyboardTheme.current(context)
+                setTextColor(if (mac.host == currentHost) t.accent else t.keyText)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                setBackgroundResource(R.drawable.field_bg)
+                val p = (14 * resources.displayMetrics.density).toInt()
+                background = t.rounded(t.surface, 12f, context, if (mac.host == currentHost) t.accent else 0)
+                setPadding(p, p, p, p)
                 isSelected = mac.host == currentHost
                 alpha = if (mac.host == currentHost) 1f else 0.85f
                 setOnClickListener {
@@ -200,7 +210,6 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             )
             lp.bottomMargin = (8 * resources.displayMetrics.density).toInt()
-            if (mac.host == currentHost) item.setTextColor(getColor(R.color.accent))
             devicesList.addView(item, lp)
         }
     }

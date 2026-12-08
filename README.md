@@ -8,6 +8,18 @@
 
 ## Screenshots
 
+**Laptop mode**: landscape, full MacBook layout (PC layout for Windows/Linux), shown with the *Rainbow wave* RGB effect.
+
+<img src="screenshots/15-laptop-mac-rgb-wave.png" width="720">
+
+| Mac layout, Light theme | Windows layout, Ocean theme + solid cyan lighting |
+|---|---|
+| <img src="screenshots/16-laptop-mac-light.png" width="360"> | <img src="screenshots/17-laptop-windows-ocean.png" width="360"> |
+
+| QWERTY + static rainbow | Settings in the Sunset theme |
+|---|---|
+| <img src="screenshots/18-qwerty-rgb-rainbow.png" width="240"> | <img src="screenshots/19-settings-sunset.png" width="240"> |
+
 | Full‑screen QWERTY + suggestions | Glide typing (Ocean theme) | Settings |
 |---|---|---|
 | <img src="screenshots/07-glide-result.png" width="240"> | <img src="screenshots/08-ocean-glide-trail.png" width="240"> | <img src="screenshots/02-settings.png" width="240"> |
@@ -34,12 +46,21 @@ Switch any time with the button at the top of the keyboard screen.
   - Auto‑capitalisation and double‑space for ". ".
   - Symbols pages, a key preview popup, and shift / caps lock (double‑tap shift).
   - Adjustable height (28–80% of the screen) and a full‑screen option that hides the status and navigation bars.
-  - 10+ themes: Dark, Light, Borderless dark/light, Midnight blue, Ocean, Sunset, Forest, Blossom, Terminal, plus wallpaper colours on Android 12+.
+  - 10+ themes: Dark, Light, Borderless dark/light, Midnight blue, Ocean, Sunset, Forest, Blossom, Terminal, plus wallpaper colours on Android 12+. The theme colours every screen of the app, not just the keys.
+- **RGB lighting** (QWERTY and Laptop):
+  - Still effects: Solid (pick a colour) and Rainbow.
+  - Moving effects: Rainbow wave, Colour cycle, Breathing, and Reactive (keys light up when pressed).
+  - Adjustable speed, plus an option to light up the key labels too.
+- **Laptop** (landscape): a full laptop keyboard.
+  - Mac layout like a MacBook: esc and F1–F12, the number row with shifted symbols, caps lock light, fn/globe, control, option, command, and half‑height arrows.
+  - Windows/Linux get a PC layout: ctrl, ⊞ Win / ❖ Super, alt, enter, backspace.
+  - Multi‑touch: hold ⌘ with one finger and tap C with another. Tapping a modifier on its own latches it for the next key.
+  - fn + arrows send Home, End, Page Up and Page Down.
 - **Phone keyboard**: type with Gboard, Samsung Keyboard, SwiftKey or whatever you have installed. Its predictions and autocorrect are off by default so each key arrives instantly. Turn them on in Settings.
 
 Above either keyboard are shortcut rows: modifiers (⌘ ⌥ ⌃ ⇧ on a Mac; Ctrl, Alt, Shift and Win/Super on a PC), arrows, esc, tab, Copy/Paste/Undo, app switcher, and F1 to F12. Tap a modifier, then a key; long‑press a modifier to keep it held down.
 
-All of this is in **⚙ Settings**, together with the computer type, vibration and sound, the number row, and a **Try the keyboard** button that works without a connection.
+All of this is in **⚙ Settings**, together with the computer type, vibration and sound, **Keep screen on** (on by default: the display never turns off while PhoneKeys is open), the number row, and a **Try the keyboard** button that works without a connection.
 
 ## 1. Start the receiver (Wi‑Fi mode)
 

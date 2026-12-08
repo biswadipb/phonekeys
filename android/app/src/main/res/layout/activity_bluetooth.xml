@@ -15,6 +15,7 @@
             android:layout_width="wrap_content"
             android:layout_height="40dp"
             android:background="@drawable/key_bg"
+            android:tag="key"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
             android:text="← Wi‑Fi"
@@ -44,6 +45,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:background="@drawable/field_bg"
+            android:tag="field"
             android:text="Starting…"
             android:textColor="@color/text"
             android:textSize="15sp" />
@@ -70,6 +72,7 @@
             android:layout_height="56dp"
             android:layout_marginTop="20dp"
             android:backgroundTint="@color/accent"
+            android:tag="accent"
             android:text="Pair a new computer"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
