@@ -56,8 +56,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 # Ad-hoc signature (no Apple developer account needed). macOS asks once before the first open.
+xattr -cr "$APP"   # stray extended attributes would end up as "._" files and break the signature
 codesign --force --sign - "$APP"
 
 rm -f dist/PhoneKeys-mac.zip
-ditto -c -k --keepParent "$APP" dist/PhoneKeys-mac.zip
+ditto -c -k --norsrc --noextattr --keepParent "$APP" dist/PhoneKeys-mac.zip
 echo "Built $APP and dist/PhoneKeys-mac.zip"
