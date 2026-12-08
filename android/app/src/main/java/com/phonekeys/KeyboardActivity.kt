@@ -54,7 +54,7 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         root = findViewById(R.id.root)
-        root.padForSystemBars()
+        root.padForSystemBars { Prefs.typingMode == Prefs.MODE_LAPTOP }
         title = findViewById(R.id.title)
         title.text = if (intent.getBooleanExtra(EXTRA_DEMO, false)) "Demo — not connected" else Connection.serverName
         capture = findViewById(R.id.capture)
@@ -193,6 +193,15 @@ class KeyboardActivity : Activity(), KeyCaptureView.Listener {
             imm.restartInput(capture)
             capture.postDelayed({ capture.showKeyboard() }, 250)
         }
+        // Laptop mode draws under the camera cutout too, so the keyboard uses every pixel.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = when {
+                !laptopMode -> WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                else -> WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        root.requestApplyInsets()
         applySystemBars()
     }
 
