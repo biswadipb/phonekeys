@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Built binaries (build them from source, or grab from Releases)
+mac/phonekeys-server
+*.apk
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
+.kotlin/
